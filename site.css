@@ -7,7 +7,16 @@ body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transpa
 /* --u: 1% of the 16:9 stage's height, so the ground and the scenery keep the slide's proportions in any window */
 html { --u: min(1vh, 0.5625vw); }
 #sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; view-transition-name: sky; contain: strict; }
-#sky > *, #sky .sk-aur { position: absolute; display: block; }
+#sky > *, #sky .sk-aur, #sky .d > * { position: absolute; display: block; }
+/* depth planes: far, mid, near, front. Each drifts sideways at its own pace (parallax); chapters.js flies the camera through them with transform */
+#sky .d { inset: 0; transform-origin: 50% 72%; }
+@media (prefers-reduced-motion: no-preference) {
+  #sky .d-far { animation: drift 46s ease-in-out infinite alternate; --dx: 6px; }
+  #sky .d-mid { animation: drift 46s ease-in-out infinite alternate; --dx: 14px; }
+  #sky .d-near { animation: drift 46s ease-in-out infinite alternate; --dx: 26px; }
+  #sky .d-front { animation: drift 46s ease-in-out infinite alternate; --dx: 40px; }
+}
+@keyframes drift { from { translate: calc(var(--dx) * -1) 0; } to { translate: var(--dx) 0; } }
 .sk-base { inset: 0; background: linear-gradient(180deg, #0a0420 0%, #160838 30%, #2a0b5c 55%, #4a168a 74%, #8a3cc4 88%, #c58aec 100%); }
 .sk-stars { inset: -5%; background: url(assets/stars.webp) 0 0 / 1100px repeat; opacity: 0.85; }
 .sk-stars.b { background-size: 1500px; background-position: 520px 310px; opacity: 0.5; }
@@ -26,7 +35,11 @@ html { --u: min(1vh, 0.5625vw); }
    lake   evening · town  office highlights & networking · city  tech departments · finale  members to egress */
 .sc { opacity: 0; --sy: calc(0 * var(--u)); transform: translateY(calc(var(--sy) + calc(4 * var(--u)))); transition: opacity 1.4s ease, transform 1.8s cubic-bezier(0.16, 1, 0.3, 1); }
 .sc svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.sc :is(.puff, .bulb, .flame, .star) { transform-box: fill-box; transform-origin: 50% 50%; }
+.sc :is(.puff, .bulb, .flame, .star, .glow, .seg, .ring, .beacon, .fp, .fpg, rect.win, .dcol rect) { transform-box: fill-box; transform-origin: 50% 50%; }
+.sc-lights .bulb { transform-origin: 50% 24%; } /* the socket, so a swinging bulb hangs from its wire */
+.sc-snowman .scarf { transform-box: view-box; transform-origin: 140px 136px; } .sc-village .bell { transform-box: view-box; transform-origin: 1379px 175px; }
+.sc-city :is(rect.win, .dcol rect) { scale: 2.2; } /* windows big enough to read from the back of the room */
+.sc-lights .fps { display: none; } html[data-scene="finale"] .sc-lights .fps { display: inline; } html[data-scene="finale"] .sc-lights .bulb { display: none; }
 html[data-mood="mid"] .sc, html[data-mood="quiet"] .sc { --sy: calc(3 * var(--u)); }
 html[data-mood="low"] .sc { --sy: calc(4 * var(--u)); }
 /* the drawn snow slabs fade out at their ends so every piece melts into the hills */
@@ -35,13 +48,13 @@ html[data-mood="low"] .sc { --sy: calc(4 * var(--u)); }
 .sc-city { left: -6vw; width: 112vw; bottom: calc(17 * var(--u)); aspect-ratio: 2400 / 420; opacity: 0; filter: saturate(0.95) brightness(1.35); }
 /* the frozen lake: a mirror of the sky above it, the aurora upside down in the ice, a pale sheen along the far shore */
 .sc-lake { left: -2vw; right: -2vw; bottom: calc(-2 * var(--u)); height: calc(28 * var(--u)); overflow: hidden;
-  background: radial-gradient(46% 12% at 50% 10%, rgba(240, 220, 255, 0.32), transparent 70%), linear-gradient(180deg, #4a2096 0%, #33107a 14%, #230a5c 40%, #1a0648 72%, #140438 100%);
+  background: linear-gradient(90deg, transparent 8%, rgba(244, 236, 255, 0.12) 30%, transparent 46%, rgba(244, 236, 255, 0.1) 62%, transparent 80%) 0 18% / 100% 2px no-repeat,
+  linear-gradient(90deg, transparent 20%, rgba(244, 236, 255, 0.08) 40%, transparent 58%) 0 46% / 100% 2px no-repeat, linear-gradient(90deg, transparent 30%, rgba(244, 236, 255, 0.07) 55%, transparent 75%) 0 70% / 100% 2px no-repeat;,
+    radial-gradient(46% 12% at 50% 10%, rgba(240, 220, 255, 0.32), transparent 70%), linear-gradient(180deg, #4a2096 0%, #33107a 14%, #230a5c 40%, #1a0648 72%, #140438 100%);
   -webkit-mask: linear-gradient(180deg, transparent, #000 24%); mask: linear-gradient(180deg, transparent, #000 24%); }
 .sc-lake::before { content: ''; position: absolute; left: -10%; right: -10%; top: 0; height: 100%; background: url(assets/aurora-blue.webp) center 100% / 100% 260% no-repeat; transform: scaleY(-1); opacity: 0.9; filter: blur(1.5px) saturate(1.25) brightness(1.15); mix-blend-mode: screen; }
-.sc-lake::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 8%, rgba(244, 236, 255, 0.12) 30%, transparent 46%, rgba(244, 236, 255, 0.1) 62%, transparent 80%) 0 18% / 100% 2px no-repeat,
-  linear-gradient(90deg, transparent 20%, rgba(244, 236, 255, 0.08) 40%, transparent 58%) 0 46% / 100% 2px no-repeat, linear-gradient(90deg, transparent 30%, rgba(244, 236, 255, 0.07) 55%, transparent 75%) 0 70% / 100% 2px no-repeat; }
 .sc-village { left: -3vw; width: 106vw; bottom: 0; aspect-ratio: 2400 / 380; }
-.sc-cabin { right: 1.5vw; bottom: 0; width: 27vw; aspect-ratio: 720 / 460; }
+.sc-cabin { right: 1.5vw; bottom: 0; width: 27vw; aspect-ratio: 720 / 700; -webkit-mask-size: 100% 93.4%, 100% 6.6%; mask-size: 100% 93.4%, 100% 6.6%; } /* 240 units of sky above the roof, so the smoke plume is not masked off */
 .sc-tree { left: 3vw; bottom: 0; width: 12.5vw; aspect-ratio: 420 / 560; }
 .sc-snowman { right: 5vw; bottom: 0; width: 7.5vw; aspect-ratio: 260 / 320; }
 .sc-lamp { bottom: 0; width: 4.6vw; aspect-ratio: 180 / 560; } .sc-lamp.l { left: 1.5vw; } .sc-lamp.r { right: 1.5vw; }
@@ -57,10 +70,10 @@ html[data-scene="village"] :is(.sc-village, .sc-lamp),
 html[data-scene="lake"] :is(.sc-lake, .sc-lights),
 html[data-scene="town"] :is(.sc-village, .sc-tree, .sc-lights),
 html[data-scene="city"] :is(.sc-city, .sc-lamp),
-html[data-scene="finale"] :is(.sc-city, .sc-village, .sc-tree, .sc-parol),
+html[data-scene="finale"] :is(.sc-city, .sc-village, .sc-tree, .sc-parol, .sc-lights),
 html[data-scene="photo"] :is(.sc-city, .sc-village) { opacity: 1; transform: translateY(var(--sy)); }
 html[data-scene="city"] .sc-city, html[data-scene="finale"] .sc-city, html[data-scene="photo"] .sc-city { opacity: 0.9; }
-html[data-scene="games"] .sc-lights, html[data-scene="lake"] .sc-lights, html[data-scene="town"] .sc-lights { transform: none; }
+html[data-scene="games"] .sc-lights, html[data-scene="lake"] .sc-lights, html[data-scene="town"] .sc-lights, html[data-scene="finale"] .sc-lights { transform: none; }
 html[data-scene="parol"] .sc-parol, html[data-scene="finale"] .sc-parol { transform: none; }
 /* the ground makes room: pines thin out in front of the city, the hills sink to open the lake, the village sits on lower snow */
 html[data-scene="city"][data-mood] .sk-pines, html[data-scene="finale"][data-mood] .sk-pines, html[data-scene="photo"][data-mood] .sk-pines { opacity: 0.4; }
@@ -72,32 +85,78 @@ html[data-scene="village"][data-mood] .sk-pines, html[data-scene="town"][data-mo
 /* reduced motion: the ground and the sets fade, they never travel */
 @media (prefers-reduced-motion: reduce) { .sc, .sk-pines, .sk-hills { transition-property: opacity; } }
 
-/* idle life, only while its set is on screen */
+/* idle life, only while its set is on screen. Sized for a projector at 15 m: every mover is 6 px+ and travels 1%+ of the frame,
+   runs at 0.05–0.5 Hz, never flickers faster than 3 Hz, and lives in the sky band, the ground band or the side edges.
+   One hero per set: parol lantern chase · games bulb chase · cabin smoke plume · village bell & windows · lake aurora in the ice ·
+   town swinging bulbs · city data ripple · finale parols lighting one by one. */
 @media (prefers-reduced-motion: no-preference) {
-  .sc .puff { animation: puff 6s calc(var(--i) * -1.5s) ease-out infinite; }
+  .sc .puff { animation: plume 9s calc(var(--i) * -1.5s) linear infinite; }
   .sc .bulb { animation: bulb 2.6s calc(var(--i) * -0.37s) ease-in-out infinite alternate; }
-  .sc .flame { animation: flame 1.7s ease-in-out infinite alternate; }
+  .sc-lights .bulb { animation: chase 3s calc(var(--i) * 0.2s - 12s) ease-in-out infinite; }
+  .sc .flame { animation: flame 5s ease-in-out infinite; }
   .sc .star { animation: star 3.4s ease-in-out infinite alternate; }
+  .sc-tree .star, .sc-tree circle.glow { animation: pulse 2.8s ease-in-out infinite alternate; }
+  .sc-snowman .scarf { animation: flutter 2.6s ease-in-out infinite alternate; }
   .sc-parol svg { animation: sway 7s ease-in-out infinite alternate; transform-origin: 50% 0; }
   .sc-parol.r svg { animation-duration: 8.5s; animation-delay: -3s; }
-  .sc-lake::before { animation: shimmer 9s ease-in-out infinite alternate; }
-  .sc :is(.puff, .bulb, .flame, .star), .sc-parol svg, .sc-lake::before { animation-play-state: paused; }
-  html[data-scene="parol"] .sc-parol :is(svg, .star), html[data-scene="parol"] .sc-lamp .flame,
-  html[data-scene="games"] :is(.sc-lights, .sc-tree) :is(.bulb, .star),
-  html[data-scene="cabin"] .sc-cabin :is(.puff, .bulb), html[data-scene="cabin"] .sc-lamp.l .flame,
-  html[data-scene="village"] :is(.sc-village, .sc-lamp) :is(.flame, .star),
+  .sc-parol .seg { animation: seg 6s calc(var(--i) * 0.6s - 6s) linear infinite; }
+  .sc-parol .panel { opacity: 0.5; } /* a darker lantern so each lit panel stands out */
+  .sc-parol .glow, .sc-cabin .win .glow, .sc-lamp .glow { animation: breathe 6s ease-in-out infinite alternate; }
+  .sc-lamp .glow, .sc-village .glow[fill="url(#vil-lamp)"] { animation: flicker 5s ease-in-out infinite; }
+  .sc-city .dcol { animation: data 6s calc(var(--i) * 0.12s - 12s) ease-in-out infinite; }
+  .sc-city .beacon { animation: beacon 3s ease-in-out infinite alternate; }
+  .sc-lake::before { animation: shimmer 8s ease-in-out infinite alternate; }
+  .sc :is(.puff, .bulb, .flame, .star, .glow, .scarf, .seg, .dcol, .beacon), .sc-parol svg, .sc-lake::before { animation-play-state: paused; }
+  html[data-scene="parol"] .sc-parol :is(svg, .star, .seg, .glow), html[data-scene="parol"] .sc-lamp :is(.flame, .glow),
+  html[data-scene="games"] :is(.sc-lights, .sc-tree) :is(.bulb, .star, .glow), html[data-scene="games"] .sc-snowman .scarf,
+  html[data-scene="cabin"] .sc-cabin :is(.puff, .glow), html[data-scene="cabin"] .sc-lamp.l :is(.flame, .glow),
+  html[data-scene="village"] :is(.sc-village, .sc-lamp) :is(.flame, .star, .glow),
   html[data-scene="lake"] .sc-lights .bulb, html[data-scene="lake"] .sc-lake::before,
   html[data-scene="town"] :is(.sc-lights, .sc-tree, .sc-village) :is(.bulb, .star, .flame),
-  html[data-scene="city"] .sc-lamp .flame,
-  html[data-scene="finale"] :is(.sc-tree, .sc-village, .sc-parol) :is(.bulb, .star, .flame), html[data-scene="finale"] .sc-parol svg,
+  html[data-scene="city"] .sc-lamp :is(.flame, .glow), html[data-scene="city"] .sc-city :is(.dcol, .beacon),
+  html[data-scene="finale"] :is(.sc-tree, .sc-village, .sc-parol) :is(.bulb, .star, .flame, .seg, .glow), html[data-scene="finale"] .sc-parol svg,
   html[data-scene="photo"] .sc-village :is(.flame, .star) { animation-play-state: running; }
+  /* games: bulbs scale up as the chase passes. lake: the same string just twinkles. town: the bulbs swing in a travelling wave */
+  html[data-scene="lake"] .sc-lights .bulb { animation-name: bulb; animation-duration: 2.6s; animation-delay: calc(var(--i) * -0.37s); animation-direction: alternate; }
+  html[data-scene="town"] .sc-lights .bulb { animation: wave 4.4s calc(var(--i) * 0.22s - 12s) ease-in-out infinite; }
+  /* village: windows switch on one by one over ~20 s and stay lit; the belfry bell swings and each stroke rings out */
+  html[data-scene="village"] .sc-village .win { animation: win-on 1.8s calc(var(--i) * 0.72s + 1.2s) ease-out both; }
+  html[data-scene="village"] .sc-village .bell { animation: bell 2.4s ease-in-out infinite alternate; }
+  html[data-scene="village"] .sc-village .ring { animation: ring 2.4s ease-out infinite; }
+  /* cabin: every 90 s a deer walks the far snow behind the cabin */
+  html[data-scene="cabin"] .sk-hills::after { content: ''; position: absolute; left: 0; top: calc(2.2 * var(--u)); width: calc(5.4 * var(--u)); aspect-ratio: 64 / 52; opacity: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 52' fill='%231B0640' stroke='%231B0640' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(0 0)'%3E%3Cellipse cx='34' cy='26' rx='15' ry='7.5'/%3E%3Cpath d='M20,25L27,22L20,9L14,11Z'/%3E%3Cellipse cx='13' cy='11' rx='6' ry='3.6' transform='rotate(14 13 11)'/%3E%3Cpath d='M16,8L21,4L19,10Z'/%3E%3Cpath d='M48,21Q53,19 51,25Z'/%3E%3Cpath d='M14,8L12,0M13,4L8,2M16,8L19,0M18,4L22,1' fill='none' stroke-width='1.6'/%3E%3Cpath d='M24,31L17,50M27,31L30,50M42,31L36,50M46,31L51,50' fill='none' stroke-width='3'/%3E%3C/g%3E%3Cg transform='translate(64 0)'%3E%3Cellipse cx='34' cy='26' rx='15' ry='7.5'/%3E%3Cpath d='M20,25L27,22L20,9L14,11Z'/%3E%3Cellipse cx='13' cy='11' rx='6' ry='3.6' transform='rotate(14 13 11)'/%3E%3Cpath d='M16,8L21,4L19,10Z'/%3E%3Cpath d='M48,21Q53,19 51,25Z'/%3E%3Cpath d='M14,8L12,0M13,4L8,2M16,8L19,0M18,4L22,1' fill='none' stroke-width='1.6'/%3E%3Cpath d='M24,31L23,50M27,31L26,50M42,31L44,50M46,31L42,50' fill='none' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 200% 100% no-repeat; animation: deer-walk 90s 7s linear infinite, step 1.1s linear infinite; }
+  /* lake: every 75 s a skater glides across the far ice */
+  html[data-scene="lake"] .sc-lake::after { content: ''; position: absolute; left: 0; top: 26%; height: calc(4.6 * var(--u)); aspect-ratio: 50 / 60; opacity: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60' fill='%231B0640' stroke='%231B0640' stroke-linecap='round' stroke-linejoin='round'%3E%3Cg transform='translate(0 0)'%3E%3Ccircle cx='31' cy='9' r='5.2' stroke='none'/%3E%3Cpath d='M29,14L22,32' stroke-width='8'/%3E%3Cpath d='M27,18L39,23M25,18L13,24' fill='none' stroke-width='3.2'/%3E%3Cpath d='M22,32L27,45L25,55M22,32L11,41L2,45' fill='none' stroke-width='4'/%3E%3Cpath d='M28,14Q18,10 9,17' fill='none' stroke='%23FF99FF' stroke-width='3.4'/%3E%3Cpath d='M18,56H33M-1,44L6,48' stroke='%23EDE3FF' stroke-width='2'/%3E%3C/g%3E%3Cg transform='translate(50 0)'%3E%3Ccircle cx='31' cy='9' r='5.2' stroke='none'/%3E%3Cpath d='M29,14L22,32' stroke-width='8'/%3E%3Cpath d='M27,18L17,27M25,18L14,23' fill='none' stroke-width='3.2'/%3E%3Cpath d='M22,32L24,45L23,55M22,32L19,45L17,55' fill='none' stroke-width='4'/%3E%3Cpath d='M28,14Q18,10 9,17' fill='none' stroke='%23FF99FF' stroke-width='3.4'/%3E%3Cpath d='M14,56H29M16,57H28' stroke='%23EDE3FF' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 200% 100% no-repeat; animation: skate 75s 5s linear infinite, step 1.8s linear infinite; }
+  /* finale: a row of parols lights up along the wire, one after another, then breathes in a slow wave */
+  html[data-scene="finale"] .sc-lights .fp { animation: fp-on 1.6s calc(var(--i) * 1.1s + 1.4s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  html[data-scene="finale"] .sc-lights .fpg { animation: fp-glow 8s calc(var(--i) * 0.9s + 9s) ease-in-out infinite; }
 }
-@keyframes puff { 0% { opacity: 0; transform: translate(0, 10px) scale(0.6); } 20% { opacity: 0.85; } 100% { opacity: 0; transform: translate(26px, -90px) scale(1.9); } }
+@keyframes plume { 0% { opacity: 0; transform: translate(0, 0) scale(0.5); } 10% { opacity: 0.95; } 35% { transform: translate(-8px, -72px) scale(1.4); }
+  65% { opacity: 0.72; transform: translate(20px, -150px) scale(2.3); } 100% { opacity: 0; transform: translate(72px, -232px) scale(3.2); } }
 @keyframes bulb { from { opacity: 0.45; } to { opacity: 1; } }
-@keyframes flame { from { opacity: 0.78; } to { opacity: 1; } }
+@keyframes chase { 0%, 45%, 100% { opacity: 0.32; transform: scale(1); } 14% { opacity: 1; transform: scale(1.3); } }
+@keyframes wave { 0%, 100% { opacity: 0.55; transform: rotate(-20deg); } 50% { opacity: 1; transform: rotate(20deg); } }
+@keyframes flame { 0%, 100% { opacity: 1; } 30% { opacity: 0.8; } 37% { opacity: 1; } 60% { opacity: 0.9; } 67% { opacity: 0.7; } 75% { opacity: 1; } }
+@keyframes flicker { 0%, 100% { opacity: 1; } 30% { opacity: 0.75; } 37% { opacity: 1; } 60% { opacity: 0.85; } 67% { opacity: 0.6; } 75% { opacity: 1; } }
 @keyframes star { from { opacity: 0.82; } to { opacity: 1; } }
+@keyframes pulse { from { opacity: 0.7; transform: scale(0.9); } to { opacity: 1; transform: scale(1.25); } }
+@keyframes flutter { from { transform: rotate(-7deg); } to { transform: rotate(16deg) skewY(-4deg); } }
 @keyframes sway { from { transform: rotate(-2.4deg); } to { transform: rotate(2.4deg); } }
-@keyframes shimmer { from { transform: scaleY(-1) translateX(-1.5vw); opacity: 0.75; } to { transform: scaleY(-1) translateX(1.5vw); opacity: 1; } }
+@keyframes seg { 0%, 45%, 100% { opacity: 0; } 10% { opacity: 1; } }
+@keyframes breathe { from { opacity: 0.55; transform: scale(0.9); } to { opacity: 1; transform: scale(1.16); } }
+@keyframes data { 0%, 34%, 100% { opacity: 0.25; } 10% { opacity: 1; } }
+@keyframes beacon { from { opacity: 0.5; transform: scale(1); } to { opacity: 1; transform: scale(2); } }
+@keyframes shimmer { from { transform: scaleY(-1) translateX(-4vw) skewX(-5deg); opacity: 0.55; } to { transform: scaleY(-1.06) translateX(4vw) skewX(5deg); opacity: 1; } }
+@keyframes win-on { 0% { opacity: 0.1; } 55% { opacity: 1; } 68% { opacity: 0.6; } 100% { opacity: 1; } }
+@keyframes bell { from { transform: rotate(-26deg); } to { transform: rotate(26deg); } }
+@keyframes ring { from { opacity: 1; transform: scale(0.7); } to { opacity: 0; transform: scale(3.4); } }
+@keyframes deer-walk { 0% { opacity: 0; translate: 104vw 0; } 1%, 26% { opacity: 1; } 27%, 100% { opacity: 0; translate: -8vw 0; } }
+@keyframes skate { 0% { opacity: 0; translate: -6vw 0; } 2%, 28% { opacity: 1; } 30%, 100% { opacity: 0; translate: 106vw calc(1.5 * var(--u)); } }
+@keyframes step { 0%, 49.9% { background-position: 0 0; } 50%, 100% { background-position: 100% 0; } }
+@keyframes fp-on { 0% { opacity: 0.12; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.14); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes fp-glow { 0%, 60%, 100% { opacity: 0.5; transform: scale(0.85); } 25% { opacity: 1; transform: scale(1.3); } }
 
 /* live atmosphere overrides from Show Studio */
 html[data-sky-calm="true"] .sk-stars, html[data-sky-calm="true"] .sk-aur { animation-play-state: paused !important; }
@@ -228,3 +287,24 @@ body.editing #deck [contenteditable="true"], body.editing #deck [contenteditable
 /* the admin's live preview: no chrome */
 html.preview #bar, html.preview #count, html.preview #help, html.preview #notes, html.preview #edbar { display: none !important; }
 html.preview body { cursor: default; }
+
+/* ---------- lighter scenery (client, 2026-12-17: "lessen the assets"): smaller trees, houses and parols, a fainter far range ---------- */
+.sk-pines { height: calc(34 * var(--u)); }
+.sc-village { left: 9vw; width: 82vw; }
+.sc-cabin { width: 19vw; }
+.sc-tree { width: 9vw; }
+.sc-snowman { width: 5.4vw; }
+.sc-lamp { width: 3.4vw; }
+.sc-parol { width: 5.6vw; }
+.sc-parol.r { width: 4.6vw; }
+#sky .sk-mtn { height: calc(18 * var(--u)); opacity: 0.3; }
+#sky .sk-branch { height: calc(30 * var(--u)); }
+
+/* ---------- efficiency (client: "not laggy"): glows stay still, twinkles are opacity only, each scenery piece paints on its own layer ---------- */
+.sc, #sky .sk-mtn, #sky .sk-branch { will-change: transform, opacity; }
+@media (prefers-reduced-motion: no-preference) {
+  .sc .glow, .sc-tree circle.glow, .sc-village .glow { animation: none !important; }
+}
+@keyframes chase { 0%, 45%, 100% { opacity: 0.32; } 14% { opacity: 1; } }
+@keyframes pulse { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes beacon { from { opacity: 0.5; } to { opacity: 1; } }

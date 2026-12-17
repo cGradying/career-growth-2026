@@ -303,3 +303,74 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 @keyframes corner { from { opacity: 0.55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .front, .back, .fragment { transition: none; } }
 @media (prefers-reduced-motion: reduce) { .cover:has(.unwrap.visible) .gift { visibility: hidden; } }
+
+/* ===== sponsor tiers ===== */
+/* Tiers from the Figma "MADE POSSIBLE BY" panel. Each tier is a satin: r1 highlight … r5 deepest fold, rt the lettering.
+   The lettering is deep on every tier: ice on gold would be about 1.4:1, deep on the gold satin stays above 5:1. */
+.t-gold { --r1: #FFF4CF; --r2: #FFE39A; --r3: #FFC857; --r4: #B9812E; --r5: #6E4410; --rt: #240046; }
+.t-silver { --r1: #FFFFFF; --r2: #F4F6FF; --r3: #C9CEE0; --r4: #8A90A8; --r5: #4A4F66; --rt: #240046; --g: 1; }
+.t-inkind { --r1: #F7E8FF; --r2: #E0AAFF; --r3: #C77DFF; --r4: #7B2CBF; --r5: #3C096C; --rt: #240046; --g: 2; }
+.tier, .tg { --satin: linear-gradient(180deg, var(--r4) 0%, var(--r2) 13%, var(--r1) 30%, var(--r2) 46%, var(--r3) 66%, var(--r3) 80%, var(--r4) 100%); }
+
+/* partner slide: a sash with a bow sits above the logo; the logo, name and time keep their own space below it */
+.partner { padding: 60px 160px 230px; }
+.partner .logo { height: 320px; }
+.partner .lg { max-height: 270px; }
+.partner .who { margin-top: 34px; }
+.partner .when { margin-top: 36px; }
+.tier { position: relative; padding-top: 50px; margin-bottom: 26px; }
+.tier .band { position: relative; z-index: 1; display: grid; place-items: center; height: 100px; padding: 0 92px; overflow: hidden;
+  background: var(--satin); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 20px 44px rgba(8, 0, 26, 0.55);
+  font: 900 52px/1 var(--mont); letter-spacing: 0.14em; text-transform: uppercase; color: var(--rt); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.5); white-space: nowrap; }
+.tier .band span { display: block; margin-right: -0.14em; padding-top: 0.04em; }
+/* hems: two fine stitched lines just inside the edges */
+.tier .band::before { content: ''; position: absolute; inset: 9px 0; border-block: 2px dashed color-mix(in srgb, var(--r5) 45%, transparent); pointer-events: none; }
+/* the sheen: a soft white blade parked off the right edge until it sweeps */
+.tier .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0.12) 55%, transparent 62%) 0% 0 / 260% 100% no-repeat; mix-blend-mode: plus-lighter; }
+/* folded tails behind the ends, V-notched, with the crease where they tuck under the band */
+.tier .tail { position: absolute; top: 74px; width: 132px; height: 100px; background: linear-gradient(180deg, var(--r5) 0%, var(--r4) 16%, var(--r3) 42%, var(--r4) 78%, var(--r5) 100%); filter: drop-shadow(0 14px 18px rgba(8, 0, 26, 0.5)); }
+.tier .tail::after { content: ''; position: absolute; top: 76px; width: 36px; height: 24px; background: var(--r5); }
+.tier .tail.l { left: -96px; transform-origin: 100% 50%; clip-path: polygon(0 0, 100% 0, 100% 76px, 96px 100%, 0 100%, 30px 50%); }
+.tier .tail.l::after { left: 96px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.tier .tail.r { right: -96px; transform-origin: 0 50%; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 36px 100%, 0 76px); }
+.tier .tail.r::after { left: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.tier .bow { position: absolute; z-index: 2; left: 50%; top: -18px; width: 236px; height: auto; margin-left: -118px; overflow: visible; filter: drop-shadow(0 8px 10px rgba(8, 0, 26, 0.55)); }
+.bow .bk { stroke: var(--r4); } .bow .bf { stroke: var(--r2); }
+.bow .kn { fill: var(--r3); stroke: var(--r4); stroke-width: 5; }
+
+/* lunch and egress: the logo row grouped by tier, gold first and largest, each group under a small ribbon */
+.logos > div { gap: 0; align-items: flex-start; margin-top: 22px; }
+.tg { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 42px; }
+.tg + .tg { border-left: 1.5px solid rgba(224, 170, 255, 0.3); }
+.tg > div { display: flex; align-items: center; justify-content: center; gap: 46px; height: 104px; }
+.logos .tg img { height: 64px; max-width: 220px; }
+.logos .t-gold img { height: 92px; max-width: 300px; }
+.logos .t-gold img[src*="aws"] { height: 104px; }
+.rb { font: 800 24px/1 var(--mont); letter-spacing: 0.2em; text-transform: uppercase; color: var(--rt); padding: 10px 34px 9px; white-space: nowrap; background: var(--satin); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); }
+.close .logos > div { margin-top: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* the sash unfurls from the centre, the tails tuck out from behind it, the bow pops on, then one sheen; the sheen comes back every 6 s */
+  section.on .tier .band { animation: tier-unfurl 0.8s 0.2s var(--out) both; }
+  section.on .tier .band span { animation: tier-in 0.6s 0.62s var(--out) both; }
+  section.on .tier .tail.l { animation: tier-tail-l 0.5s 0.78s var(--out) both; }
+  section.on .tier .tail.r { animation: tier-tail-r 0.5s 0.78s var(--out) both; }
+  section.on .tier .bow { animation: tier-bow 0.8s 1s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  section.on .tier .band::after { animation: tier-sheen 6s 1.6s ease-in-out infinite; }
+
+  /* logo rows: the header first, then tier by tier, the ribbon swipes on and its logos follow */
+  section.on .logos { animation: none; }
+  section.on .logos > p { animation: tier-in 0.7s 0.4s var(--out) both; }
+  section.on .tg .rb { animation: tier-swipe 0.55s calc(0.6s + var(--g, 0) * 0.4s) var(--out) both; }
+  section.on .tg img { animation: tier-in 0.7s calc(0.78s + var(--g, 0) * 0.4s + var(--k, 0) * 0.12s) var(--out) both; }
+  .tg img:nth-child(2) { --k: 1; } .tg img:nth-child(3) { --k: 2; }
+}
+@keyframes tier-unfurl { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes tier-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes tier-tail-l { from { opacity: 0; transform: translateX(70px) scaleX(0.4); } }
+@keyframes tier-tail-r { from { opacity: 0; transform: translateX(-70px) scaleX(0.4); } }
+@keyframes tier-bow { from { opacity: 0; transform: scale(0.2) rotate(-24deg); } }
+@keyframes tier-sheen { 0% { background-position: 100% 0; } 22%, 100% { background-position: 0% 0; } }
+@keyframes tier-swipe { from { clip-path: polygon(0 0, 0 0, 0 50%, 0 100%, 0 100%, 0 50%); } }
+/* ===== end sponsor tiers ===== */

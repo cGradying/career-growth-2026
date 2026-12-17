@@ -31,8 +31,10 @@
   const after = n => { const p = seq.indexOf(n); return p >= 0 ? seq[p + 1] : seq.find(k => k > n); };
   const before = n => { const p = seq.indexOf(n); return p >= 0 ? seq[p - 1] : seq.findLast(k => k < n); };
 
+  const intro = () => typeof Chapter !== 'undefined' && Chapter.busy;
   function show(n, revealAll = false) {
     n = Math.max(0, Math.min(slides.length - 1, n));
+    if (intro()) Chapter.skip(); // a jump during a chapter intro lands the intro first
     if (ready && n === i) return; // already here: keep its reveal state and running clocks
     const turn = () => {
       slides[i].classList.remove('on');
@@ -48,6 +50,9 @@
       history.replaceState(null, '', `#${i + 1}`);
       renderNotes(); preload(i); wake(); arrive(slides[i]); onTurn(); report();
     };
+    // stepping forward into a new part of the day plays that chapter's intro (chapters.js); it calls turn() mid-way
+    if (ready && !revealAll && !PREVIEW && !editing && n > i && !calm.matches && !black.classList.contains('on')
+      && typeof Chapter !== 'undefined' && slides[n].dataset.chapter !== slides[i].dataset.chapter) return Chapter.enter(slides[n], turn);
     // the old slide dissolves into the sky and the new one condenses out of it; openers bloom
     if (!ready || PREVIEW || calm.matches || black.classList.contains('on') || !document.startViewTransition) return turn();
     const root = document.documentElement, s = slides[n];
@@ -56,6 +61,7 @@
     document.startViewTransition(turn).ready.catch(() => {}); // a fast click skips the previous change: fine
   }
   function next() {
+    if (intro()) return Chapter.skip(); // the presenter's next click skips the intro straight to the slide
     const list = frags(i), f = list.find(x => !x.classList.contains('visible'));
     if (!f) { const k = after(i); return k === undefined ? undefined : show(k); }
     const g = step(list, f).filter(x => !x.classList.contains('visible'));
@@ -68,6 +74,7 @@
     report();
   }
   function prev() {
+    if (intro()) return Chapter.skip();
     const list = frags(i), v = list.filter(x => x.classList.contains('visible'));
     if (!v.length) { const k = before(i); return k === undefined ? undefined : show(k, true); }
     step(list, v.at(-1)).forEach(x => { x.classList.remove('visible'); delete x.dataset.end; });
@@ -83,6 +90,10 @@
 
   // sound: short synth tones, muted in the preview and with M
   let ac = null, muted = PREVIEW;
+  if (typeof Chapter !== 'undefined') Chapter.init({ tone: (...a) => tone(...a) });
+  // the audio engine is created on the presenter's first key or click, never in the middle of a chapter intro
+  const warm = () => { try { ac ??= new AudioContext(); } catch {} };
+  addEventListener('pointerdown', warm, { once: true }); addEventListener('keydown', warm, { once: true });
   function tone(hz, secs, vol = 0.08, type = 'square') {
     if (muted) return;
     ac ??= new AudioContext();
