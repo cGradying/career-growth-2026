@@ -67,7 +67,7 @@ const Sky = (() => {
   }
 
   function size() {
-    dpr = Math.min(devicePixelRatio || 1, 1.5);
+    dpr = 1; // pixel snow is square pixels: a 1x canvas looks the same and fills 2–4x fewer pixels per frame
     W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
     const area = (innerWidth * innerHeight) / (1920 * 1080);
     baseCount = Math.round(90 * Math.min(2, area) + 20);

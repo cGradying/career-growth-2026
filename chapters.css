@@ -7,7 +7,7 @@
 #chapter > *, .ch-medal > * { position: absolute; display: block; }
 
 /* the slide underneath melts while the intro plays */
-#deck.ch-hide > section.on { opacity: 0; scale: 0.94; filter: blur(10px); transition: opacity 0.55s ease, scale 0.7s cubic-bezier(0.5, 0, 0.75, 0), filter 0.55s ease; }
+#deck.ch-hide > section.on { opacity: 0; scale: 0.94; transition: opacity 0.55s ease, scale 0.7s cubic-bezier(0.5, 0, 0.75, 0); }
 
 .ch-veil { inset: -10%; background: radial-gradient(60% 55% at 50% 48%, rgba(10, 3, 28, 0.15), rgba(10, 3, 28, 0.55) 80%); opacity: 0; }
 
@@ -147,8 +147,13 @@
 #chapter[data-ch="arrival"] .ch-art { background-image: url(assets/key-arrival.webp); }
 #chapter[data-ch="games"] .ch-art { background-image: url(assets/key-games.webp); }
 #chapter[data-ch="evening"] .ch-art { background-image: url(assets/key-lake.webp); }
-/* chapters with buildings use the hand-drawn scenery (scenes/*.svg) in front of the AI mountain range; AI art stays nature-only */
-#chapter[data-ch="talks"] .ch-art, #chapter[data-ch="afternoon"] .ch-art, #chapter[data-ch="highlights"] .ch-art, #chapter[data-ch="tech"] .ch-art, #chapter[data-ch="finale"] .ch-art {
+/* chapters with buildings: the hand-drawn scenery (scenes/*.svg) in front of the AI mountain range, pre-rendered once to flat images
+   (a live SVG background stalled the GPU for a second as the medallion scaled in); AI art stays nature-only */
+#chapter[data-ch="talks"] .ch-art { background-image: url(assets/key-cabin.webp); }
+#chapter[data-ch="afternoon"] .ch-art { background-image: url(assets/key-village.webp); }
+#chapter[data-ch="highlights"] .ch-art { background-image: url(assets/key-town.webp); }
+#chapter[data-ch="tech"] .ch-art { background-image: url(assets/key-city.webp); }
+#chapter[data-ch="finale"] .ch-art { background-image: url(assets/key-finale.webp); }
   background-repeat: no-repeat; background-color: #1c0848; }
 #chapter[data-ch="talks"] .ch-art { background-image: url(scenes/cabin.svg), url(assets/mtn.webp), radial-gradient(circle at 50% 30%, #6a35c0, #2a0b5c 60%, #160433); background-size: 86% auto, 190% auto, cover; background-position: 50% 92%, 50% 74%, center; }
 #chapter[data-ch="afternoon"] .ch-art { background-image: url(scenes/village.svg), url(assets/mtn.webp), radial-gradient(circle at 50% 30%, #6a35c0, #2a0b5c 60%, #160433); background-size: 250% auto, 190% auto, cover; background-position: 56% 90%, 50% 70%, center; }
