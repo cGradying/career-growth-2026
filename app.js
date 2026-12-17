@@ -52,6 +52,7 @@
     };
     // stepping forward into a new part of the day plays that chapter's intro (chapters.js); it calls turn() mid-way
     if (ready && !revealAll && !PREVIEW && !editing && n > i && !calm.matches && !black.classList.contains('on')
+      && !document.hidden // a hidden deck lands on the slide; its timed intro would only play late and half-done
       && typeof Chapter !== 'undefined' && slides[n].dataset.chapter !== slides[i].dataset.chapter) return Chapter.enter(slides[n], turn);
     // the old slide dissolves into the sky and the new one condenses out of it; openers bloom
     if (!ready || PREVIEW || calm.matches || black.classList.contains('on') || !document.startViewTransition) return turn();
@@ -136,6 +137,19 @@
     });
   }
   setInterval(paintClocks, 250);
+
+  // in the background: keep the screen awake while the deck shows, and catch up the moment it is visible again
+  // (browsers stop animation frames and slow timers for hidden pages; clocks count from real time, so a repaint is enough)
+  let screenLock = null;
+  const stayAwake = async () => { if (PREVIEW || !('wakeLock' in navigator) || document.hidden || screenLock) return; try { screenLock = await navigator.wakeLock.request('screen'); screenLock.addEventListener('release', () => { screenLock = null; }); } catch {} };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (intro()) Chapter.skip(); // an intro caught mid-way lands on its slide
+    paintClocks(); if (cur) apply(cur); stayAwake();
+  });
+  if ('serviceWorker' in navigator && !PREVIEW && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)))
+    navigator.serviceWorker.register('sw.js').catch(() => {}); // offline copy after one load
+  addEventListener('pointerdown', stayAwake); addEventListener('keydown', stayAwake); stayAwake();
 
   // ---------- raffle wheel: the winner is picked first, fairly; the spin only shows it ----------
   let spinning = false;
@@ -227,7 +241,8 @@
   addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n && n - 1 !== i) show(n - 1); });
 
   // ---------- run of show for every copy; live control only when served from this computer (build/present.py) ----------
-  const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  // show control runs on this laptop, or on the hosted presenter deck at /show/ (behind the login); never on the public /
+  const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.pathname.startsWith('/show/');
   fetch('program.json').then(r => r.json()).then(p => {
     prog = p; paintClocks();
     if (!LOCAL || typeof Live === 'undefined') return;
