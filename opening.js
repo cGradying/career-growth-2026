@@ -7,7 +7,15 @@
 // .cover.op) on the same clock. Every frame is a pure function of t. Stage px (1920×1080) map through the
 // deck's live fit, so it fills any window.
 window.Opening = (() => {
-  const DUR = 20, VP = [960, 520]; // the vanishing point: the horizon, the warp, the logos
+  const VP = [960, 520]; // the vanishing point: the horizon, the warp, the logos
+  // Story time (the 20 s the scene is written in) runs through a smooth time warp: the start and the gift's making
+  // play slower than written, so nothing arrives suddenly. ds/dt eases between 1, 0.62 (the start) and 0.42 (the gift).
+  const RATE = s => 1 - 0.38 * (1 - smooth(3.0, 3.9, s)) - 0.58 * smooth(8.0, 8.9, s) * (1 - smooth(11.5, 12.3, s));
+  function smooth(a, b, x) { const p = Math.min(1, Math.max(0, (x - a) / (b - a))); return p * p * (3 - 2 * p); }
+  const TABLE = (() => { const tb = [0]; let st = 0; while (st < 20) { st += RATE(st) / 240; tb.push(Math.min(20, st)); } return tb; })();
+  const DUR = (TABLE.length - 1) / 240; // real seconds
+  const story = tr => { const f = Math.max(0, tr) * 240, i = Math.min(TABLE.length - 2, Math.floor(f)); return TABLE[i] + (TABLE[i + 1] - TABLE[i]) * (f - i); };
+  const real = s => { let lo = 0, hi = TABLE.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (TABLE[m] < s) lo = m; else hi = m; } return hi / 240; };
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, p) => a + (b - a) * p;
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const io3 = p => p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, out3 = p => 1 - (1 - p) ** 3, in3 = p => p * p * p;
@@ -159,7 +167,7 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       const d = x.getImageData(0, 0, S, S).data, R = rng(19), out = []; let n = 0;
       for (let k = 0; k < 60000 && n < 2500; k++) { const px = Math.floor(R() * S), py = Math.floor(R() * S), i = (py * S + px) * 4; if (d[i + 3] < 150) continue;
         const ang = R() * Math.PI * 2;
-        out.push(px / S - 0.5, py / S - 0.5, VP[0] + Math.cos(ang) * (300 + R() * 700), VP[1] + 40 + R() * 520, d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, 0.15 + R() * 0.3, 2 + R() * 2.6, (R() - 0.5) * 2, R() * 6.3); n++; }
+        out.push(px / S - 0.5, py / S - 0.5, VP[0] + Math.cos(ang) * (300 + R() * 700), VP[1] + 40 + R() * 520, d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, 0.15 + R() * 0.3, 3 + R() * 3.6, (R() - 0.5) * 2, R() * 6.3); n++; }
       gl.bindBuffer(gl.ARRAY_BUFFER, buf.form.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW); formN = n;
     }; im.src = src;
   }
@@ -311,7 +319,7 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     for (let i = 0; i < N; i++) {
       const te = 5.95 + (16.55 - 5.95) * (i + R()) / N, h = head(te); if (!h) continue;
       const a = R() * Math.PI * 2, sp = 10 + R() * 55, c = R();
-      out.set([h[0], h[1], Math.cos(a) * sp, Math.sin(a) * sp * 0.7 + 12, te, 0.6 + R() * 1.1, 2 + R() * 4.5, R() * 6.3,
+      out.set([h[0], h[1], Math.cos(a) * sp, Math.sin(a) * sp * 0.7 + 12, te, 0.8 + R() * 1.3, 3 + R() * 5.5, R() * 6.3,
         ...(c < 0.5 ? ICE : c < 0.8 ? LILAC : c < 0.93 ? BLUE : [1, 0.8, 0.45])], n * 11); n++;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.spark.b); gl.bufferData(gl.ARRAY_BUFFER, out.subarray(0, n * 11), gl.STATIC_DRAW); buf.sparkN = n;
@@ -424,9 +432,9 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     if (leak > 0.02 && !open) { const S = g.B.map(v => scr(v[0], v[1])); strip(glow, [4, 5, 6, 7, 4].map(i => S[i]), 30 * st.s, CYAN, leak); }
 
     // ---- the line itself: its last 0.42 s as a tapering comet of light
-    const lg = lineGlow(t), trail = [], writing = seg(t, 13.6, 14.1) * (1 - seg(t, 16.3, 16.6)), tl = 0.42 + 0.33 * writing;
+    const lg = lineGlow(t), trail = [], writing = seg(t, 13.6, 14.1) * (1 - seg(t, 16.3, 16.6)), tl = 0.6 + 0.2 * writing;
     if (t > 5.9 && t < 16.6) for (let k = 48; k >= 0; k--) { const τ = t - tl * k / 48, h = τ > 5.9 ? head(τ) : null; if (h) trail.push([...scr(h[0], h[1]), 0.15 + 0.85 * (1 - k / 48)]); }
-    if (trail.length > 1) { strip(glow, trail, (34 + 26 * writing) * st.s, LILAC, lg); strip(glow, trail.slice(-18), (18 + 12 * writing) * st.s, CYAN, lg * 0.85); }
+    if (trail.length > 1) { strip(glow, trail, (46 + 18 * writing) * st.s, LILAC, lg); strip(glow, trail.slice(-18), (24 + 8 * writing) * st.s, CYAN, lg * 0.9); }
     // light painting: what the line has written glows on for a moment under the words
     for (const [a, b] of [[14.2, 15.0], [15.4, 16.2]]) if (t > a && t < b + 1.4) {
       const pts = []; for (let k = 0; k <= 60; k++) { const τ = lerp(a, Math.min(t, b), k / 60), h = head(τ); pts.push([...scr(h[0], h[1]), 1, Math.exp(-(t - τ) / 0.7)]); }
@@ -459,7 +467,7 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
   function tick() {
     const t = (performance.now() - t0) / 1000;
     if (t >= DUR) return stop();
-    frame(t); raf = requestAnimationFrame(tick);
+    frame(story(t)); raf = requestAnimationFrame(tick);
   }
   function play(section) {
     stop();
@@ -469,6 +477,11 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     const im = sec.querySelector('.brand img'), br = sec.querySelector('.brand');
     if (im && br) { const r = im.getBoundingClientRect(), b = br.getBoundingClientRect();
       seal = { rest: [(r.left + r.width / 2 - st.x) / st.s, (r.top + r.height / 2 - st.y) / st.s], c: [(b.left + b.width / 2 - st.x) / st.s, (b.top + b.height / 2 - st.y) / st.s] }; sealPx = r.height / st.s; }
+    // the deck's own pieces (deck.css .cover.op) get their times through the same warp
+    const T = (k, s) => sec.style.setProperty(k, real(s).toFixed(3) + 's'), D = (k, a, b) => sec.style.setProperty(k, (real(b) - real(a)).toFixed(3) + 's');
+    T('--t-lock', 2.59); D('--d-lock', 2.59, 3.5); T('--t-seal', 1.12); D('--d-seal', 1.12, 1.57); T('--t-chip', 1.35); D('--d-chip', 1.35, 2.15);
+    T('--t-word', 1.6); D('--d-word', 1.6, 2.55); T('--t-wipe', 14.2); T('--t-g', 15.476); T('--t-hat', 16.45); T('--t-ice', 16.65);
+    T('--t-tag', 16.9); T('--t-meta', 17.3); T('--t-alf', 17.9);
     sec.classList.remove('op'); void sec.offsetWidth; sec.classList.add('op'); document.documentElement.classList.add('op-run');
     cv.style.display = 'block'; t0 = performance.now(); tick();
   }
@@ -489,5 +502,5 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     document.querySelectorAll('section.cover img').forEach(i => i.decode?.().catch(() => {})); }; // and the cover's pictures, decoded before they're needed
   if (document.readyState === 'complete') (window.requestIdleCallback || setTimeout)(warm); else addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm));
   return { play, stop, get busy() { return !!raf; }, DUR,
-    frame: t => { if (init()) { sky = sky || skyEls(); size(); cv.style.display = 'block'; frame(t); } } }; // frame(t): a still, for checks
+    frame: tr => { if (init()) { sky = sky || skyEls(); size(); cv.style.display = 'block'; frame(story(tr)); } } }; // frame(real t): a still, for checks and renders
 })();
