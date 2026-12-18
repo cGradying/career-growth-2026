@@ -390,8 +390,10 @@
       if (rot !== s.rot) { rot = s.rot; fit(); }
       count.textContent = `${seq.indexOf(i) + 1 || i + 1} / ${seq.length}`;
       deck.querySelectorAll('.qr-frame').forEach(f => {
-        const im = f.querySelector('.qr'); f.classList.toggle('has', !!s.qr);
-        if (s.qr) { if (im.getAttribute('src') !== s.qr) im.src = s.qr; } else im.removeAttribute('src');
+        const im = f.querySelector('.qr');
+        const src = s.qr || im.dataset.default || '';
+        f.classList.toggle('has', !!src);
+        if (src) { if (im.getAttribute('src') !== src) im.src = src; } else im.removeAttribute('src');
       });
       // raffle: the mirror replays a new draw; everyone repaints the wheel when the entries change
       const sec = slides[i];
