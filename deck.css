@@ -93,7 +93,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .cover .g-ring { width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%; border: 10px solid rgba(255, 240, 200, 0.95); box-shadow: 0 0 50px rgba(255, 214, 140, 0.85), inset 0 0 50px rgba(255, 214, 140, 0.6); opacity: 0; }
 .cover .g-orbit { display: none; }
 .cover .g-orbit i { position: absolute; width: 44px; height: 44px; left: -22px; top: -22px; background: url(assets/sparkle.webp) center / contain no-repeat; transform: rotate(var(--a)) translateX(var(--r)); }
-.cover .g-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 52%, #fff 0, rgba(255, 248, 228, 0.92) 16%, rgba(255, 214, 140, 0.4) 42%, rgba(199, 125, 255, 0.12) 62%, transparent 80%); }
+.cover .g-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(closest-side at 50% 52%, #fff 0, rgba(255, 248, 228, 0.92) 22%, rgba(255, 214, 140, 0.4) 55%, rgba(199, 125, 255, 0.12) 80%, transparent 100%); } /* fades out before the stage edge: no hard box in a tall window */
 .cover .confetti { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2; pointer-events: none; }
 .confetti i { position: absolute; left: -8px; top: -19px; width: 16px; height: 38px; border-radius: 4px; background: var(--c); opacity: 0; }
 .confetti i.d { width: 18px; height: 18px; left: -9px; top: -9px; border-radius: 50%; }

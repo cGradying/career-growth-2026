@@ -163,3 +163,9 @@ html[data-scene="cabin"] #sky .sk-branch, html[data-scene="lake"] #sky .sk-branc
 /* with the medallion gone the chapter card is just its words, centred and wider */
 #chapter .ch-text { width: 1500px; align-items: center; text-align: center; }
 #chapter .ch-name { width: 1400px; text-align: center; }
+
+/* fill the real screen in any window shape, not just the 16:9 stage (--ex/--ey: app.js fit) */
+#chapter { overflow: visible; }
+#chapter .ch-veil { inset: calc(-1 * var(--ey, 0px) - 40px) calc(-1 * var(--ex, 0px) - 40px); }
+#chapter .ch-rib.h { left: calc(-1 * var(--ex, 0px)); right: calc(-1 * var(--ex, 0px)); }
+#chapter .ch-rib.v { top: calc(-1 * var(--ey, 0px)); bottom: calc(-1 * var(--ey, 0px)); }

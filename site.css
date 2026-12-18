@@ -324,3 +324,9 @@ html.preview body { cursor: default; }
 .sc-lake::after { display: none; }
 /* parols retired everywhere (client, 2026-12-18): the finale's row of star lanterns on the wire goes too */
 html[data-scene] .sc-lights .fps { display: none; } html[data-scene="finale"] .sc-lights .bulb { display: inline; } /* plain bulbs on the finale wire */
+
+/* the hold card and shown photos dim the whole screen, whatever its shape (--ex/--ey: app.js fit) */
+#hold { inset: calc(-1 * var(--ey, 0px)) calc(-1 * var(--ex, 0px)); }
+#stage-media { inset: calc(-1 * var(--ey, 0px)) calc(-1 * var(--ex, 0px)); padding: calc(72px + var(--ey, 0px)) calc(110px + var(--ex, 0px)); }
+#stage-media.fit-cover { padding: 0; }
+#stage-media.fit-cover figcaption { bottom: calc(48px + var(--ey, 0px)); }

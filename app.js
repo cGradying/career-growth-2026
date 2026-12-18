@@ -19,6 +19,8 @@
     const [w, h] = rot % 180 ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
     scale = Math.min(w / 1920, h / 1080);
     deck.style.transform = `rotate(${rot}deg) scale(${scale})`;
+    // how far the window reaches past the 16:9 stage on each side, in stage px: overlays (intro, hold, media) use it to fill the real screen
+    deck.style.setProperty('--ex', Math.max(0, (w / scale - 1920) / 2) + 'px'); deck.style.setProperty('--ey', Math.max(0, (h / scale - 1080) / 2) + 'px');
   };
   addEventListener('resize', fit); fit();
 
