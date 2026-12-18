@@ -69,7 +69,6 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .cover .gift { position: absolute; left: 50%; top: 50%; width: 460px; translate: -50% -46%; }
 .gift-svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 30px 40px rgba(10, 0, 30, 0.55)); }
 .gift-svg g { transform-box: fill-box; transform-origin: 50% 50%; }
-.cover .g-glow { position: absolute; left: 50%; top: 50%; width: 1100px; translate: -50% -50%; z-index: -1; opacity: 0.6; pointer-events: none; }
 .mark { position: relative; display: flex; flex-direction: column; align-items: center; }
 .career { position: relative; font: 900 196px/0.9 var(--mont); letter-spacing: 0.03em; }
 .career > span { display: inline-block; padding-bottom: 0.05em; }
@@ -82,23 +81,6 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .meta span + span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 22px; background: var(--lilac); vertical-align: 4px; }
 .cover .alf { position: absolute; right: 120px; bottom: 0; width: 300px; }
 .cover:not(:has(.unwrap.visible)) :is(.mark, .alf) { visibility: hidden; }
-.cover .g-rays { display: none; }
-.cover .gift :is(.g-rays, .g-beam, .g-ring, .g-orbit) { position: absolute; left: 50%; top: 50%; pointer-events: none; }
-.cover .g-rays { width: 1500px; height: 1500px; margin: -750px 0 0 -750px; z-index: -1; opacity: 0.5;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 226, 160, 0) 0deg 6deg, rgba(255, 226, 160, 0.22) 8deg 11deg, rgba(255, 226, 160, 0) 13deg 20deg);
-  -webkit-mask: radial-gradient(circle, #000 6%, rgba(0, 0, 0, 0.45) 26%, transparent 60%); mask: radial-gradient(circle, #000 6%, rgba(0, 0, 0, 0.45) 26%, transparent 60%); }
-.cover .g-beam { width: 440px; height: 1500px; margin: -1420px 0 0 -220px; transform-origin: 50% 100%; opacity: 0;
-  background: linear-gradient(0deg, rgba(255, 252, 240, 0.95), rgba(255, 214, 140, 0.6) 30%, rgba(199, 125, 255, 0.18) 70%, rgba(199, 125, 255, 0));
-  -webkit-mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); }
-.cover .g-ring { width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%; border: 10px solid rgba(255, 240, 200, 0.95); box-shadow: 0 0 50px rgba(255, 214, 140, 0.85), inset 0 0 50px rgba(255, 214, 140, 0.6); opacity: 0; }
-.cover .g-orbit { display: none; }
-.cover .g-orbit i { position: absolute; width: 44px; height: 44px; left: -22px; top: -22px; background: url(assets/sparkle.webp) center / contain no-repeat; transform: rotate(var(--a)) translateX(var(--r)); }
-.cover .g-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(closest-side at 50% 52%, #fff 0, rgba(255, 248, 228, 0.92) 22%, rgba(255, 214, 140, 0.4) 55%, rgba(199, 125, 255, 0.12) 80%, transparent 100%); } /* fades out before the stage edge: no hard box in a tall window */
-.cover .confetti { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2; pointer-events: none; }
-.confetti i { position: absolute; left: -8px; top: -19px; width: 16px; height: 38px; border-radius: 4px; background: var(--c); opacity: 0; }
-.confetti i.d { width: 18px; height: 18px; left: -9px; top: -9px; border-radius: 50%; }
-.confetti i.t { width: 46px; height: 46px; left: -23px; top: -23px; border-radius: 0; background: url(assets/sparkle.webp) center / contain no-repeat; box-shadow: none; }
-
 /* ---------- speaker ---------- */
 .speaker { flex-direction: row; gap: 96px; text-align: left; padding: 110px 150px 120px; }
 .portrait { position: relative; width: 560px; height: 760px; flex: none; }
@@ -244,31 +226,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   .rules li:nth-child(2) { --n: 1; } .rules li:nth-child(3) { --n: 2; }
   section.on .dots li.cur { animation: pop 0.7s 0.7s var(--out) both; }
 
-  /* cover: the gift drops in and fidgets; one click winds it up, it bursts, the title rises out of the light */
-  section.on.cover:not(:has(.unwrap.visible)) .gift { animation: gift-drop 1.25s 0.1s both; }
-  .cover .gift-svg { animation: bob 3.2s ease-in-out infinite, fidget 4.8s 2.4s ease-in-out infinite; }
-  .cover .g-glow { animation: breathe 3.2s ease-in-out infinite; }
-  .cover:has(.unwrap.visible) .gift-svg { animation: windup 0.45s cubic-bezier(0.3, 0, 0.6, 1) both; }
-  .cover:has(.unwrap.visible) .g-rays { animation: rays-burst 1.6s 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .cover:has(.unwrap.visible) .g-beam { animation: beam 1.9s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  .cover:has(.unwrap.visible) .g-ring { animation: ring-out 0.95s 0.45s cubic-bezier(0.12, 0.8, 0.3, 1) both; }
-  .cover:has(.unwrap.visible) .g-ring.r2 { animation-delay: 0.62s; animation-duration: 1.15s; }
-  .cover:has(.unwrap.visible) .g-flash { animation: flash 0.9s 0.42s ease-out both; }
-  .cover:has(.unwrap.visible) .confetti i { animation: confetti var(--t) calc(0.45s + var(--dl)) both; }
-  .cover:has(.unwrap.visible) .g-bow { animation: bow-off 0.75s 0.45s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
-  .cover:has(.unwrap.visible) .g-lid { animation: lid-off 0.9s 0.47s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
-  .cover:has(.unwrap.visible) .g-base { animation: base-off 0.6s 0.55s cubic-bezier(0.5, 0, 0.75, 0) both; }
-  .cover:has(.unwrap.visible) .g-glow { animation: flare 1.5s 0.45s ease-out both; }
-  .cover:has(.unwrap.visible) .career { animation: emerge 1.3s 0.85s var(--out) both; }
-  .cover:has(.unwrap.visible) .career > span { animation: ignite 2s 0.85s var(--sweep) both; }
-  .cover:has(.unwrap.visible) .growth .l { animation: spark 1.6s calc(1.15s + var(--i) * 0.08s) var(--out) both; }
-  .cover:has(.unwrap.visible) .ice { animation: drip 0.8s 1.85s var(--out) both; }
-  .cover:has(.unwrap.visible) .hat { animation: hat 0.9s 2s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-  .cover:has(.unwrap.visible) .tag { animation: ignite 1.8s 1.75s var(--sweep) both, fade-in 0.4s 1.75s ease both; }
-
   section.on.close .career > span { animation: ignite 2s 0.2s var(--sweep) both; }
-  .cover:has(.unwrap.visible) .meta { animation: rise 0.9s 1.95s var(--out) both; }
-  .cover:has(.unwrap.visible) .alf { animation: peek 1s 2.4s var(--out) both; }
 
   /* Mad Gab: the clock drains while the card shows its front */
   section.on .card { animation: deal 0.8s var(--out) both; }
@@ -316,18 +274,13 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 @keyframes bow-off { 0% { transform: none; } 100% { transform: translate(260px, -760px) rotate(220deg) scale(0.6); opacity: 0; } }
 @keyframes lid-off { 0% { transform: none; } 18% { transform: translateY(-60px) rotate(-6deg); } 100% { transform: translate(-420px, -900px) rotate(-160deg) scale(0.8); opacity: 0; } }
 @keyframes base-off { 0% { transform: none; } 100% { transform: translateY(260px) scale(0.75); opacity: 0; } }
-@keyframes flare { 0% { opacity: 0.6; scale: 1; } 30% { opacity: 1; scale: 1.8; } 100% { opacity: 0; scale: 2.8; } }
 @keyframes gift-drop { 0% { transform: translateY(-1100px) rotate(-8deg); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.5); }
   55% { transform: translateY(0) scale(1.12, 0.86); animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1); }
   72% { transform: translateY(-70px) scale(0.95, 1.06) rotate(2deg); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.5); }
   86% { transform: translateY(0) scale(1.04, 0.95); } 100% { transform: none; } }
-@keyframes fidget { 0%, 78%, 100% { rotate: 0deg; } 81% { rotate: -6deg; } 84% { rotate: 6deg; } 87% { rotate: -4deg; } 90% { rotate: 3deg; } 93% { rotate: -1deg; } }
 @keyframes windup { 0% { transform: none; } 22% { transform: scale(1.05, 0.9) rotate(-5deg); } 44% { transform: scale(0.95, 1.08) rotate(6deg); }
   66% { transform: scale(1.07, 0.88) rotate(-6deg); } 84% { transform: scale(0.94, 1.1) rotate(4deg); } 100% { transform: translateY(24px) scale(1.14, 0.82); } }
-@keyframes rays { to { rotate: 360deg; } }
 @keyframes twinkle { from { opacity: 0.25; scale: 0.6; } to { opacity: 1; scale: 1.15; } }
-@keyframes orbit-out { to { scale: 2.6; opacity: 0; } }
-@keyframes rays-burst { 0% { opacity: 0.5; scale: 1; rotate: 0deg; } 22% { opacity: 1; scale: 1.7; } 100% { opacity: 0; scale: 2.6; rotate: 40deg; } }
 @keyframes beam { 0% { opacity: 1; transform: scaleY(0) scaleX(0.4); } 22% { opacity: 1; transform: scaleY(1) scaleX(1.15); } 60% { opacity: 0.7; } 100% { opacity: 0; transform: scaleY(1.05) scaleX(1.6); } }
 @keyframes ring-out { 0% { opacity: 0; transform: scale(0.2); } 4% { opacity: 1; } 70% { opacity: 0.5; } 100% { opacity: 0; transform: scale(6); } }
 @keyframes flash { 0% { opacity: 0; } 14% { opacity: 0.92; } 100% { opacity: 0; } }
@@ -350,7 +303,6 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 @keyframes twinkle-m { from { opacity: 0.2; transform: translateY(6px) scale(0.6); } to { opacity: 1; transform: translateY(-8px) scale(1.1); } }
 @keyframes corner { from { opacity: 0.55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .front, .back, .fragment { transition: none; } }
-@media (prefers-reduced-motion: reduce) { .cover:has(.unwrap.visible) .gift { visibility: hidden; } .cover .g-rays { opacity: 0.3; } }
 
 /* ===== sponsor tiers ===== */
 /* Tiers from the Figma "MADE POSSIBLE BY" panel. Each tier is a satin: r1 highlight … r5 deepest fold, rt the lettering.
@@ -428,3 +380,82 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .glass { background: rgba(20, 4, 45, 0.84); }
 .dots li { background: rgba(20, 4, 45, 0.78); }
 .winner { background: rgba(20, 4, 45, 0.82); }
+
+/* ===== cover opening: 15 s inside the deck's own sky, on the first click (concepts/intro/PLAN.md) =====
+   Before the click the camera looks up at the aurora (html.cv-pre lifts the sky's depth planes).
+   The click (html.cv-play, .unwrap.visible) tilts it down, a blue light falls, the gift drops into it, opens,
+   and the title ignites out of the beam. Coming back to the cover (.still) shows the finished title. */
+.cv-fx { position: absolute; left: 50%; top: 50%; width: 460px; aspect-ratio: 1; translate: -50% -46%; pointer-events: none; }
+.cv-fx > *, .cv-floor > * { position: absolute; display: block; opacity: 0; }
+.cv-floor { left: 50%; top: 97%; width: 0; height: 0; opacity: 1; } /* the snow plane: flat ellipses, seen from a low camera */
+.cv-pool { width: 900px; height: 150px; margin: -75px -450px; border-radius: 50%; transform: scale(0);
+  background: radial-gradient(closest-side, rgba(234, 246, 255, 0.95), rgba(128, 204, 255, 0.55) 30%, rgba(66, 177, 255, 0.18) 62%, transparent); }
+.cv-ring { width: 2200px; height: 330px; margin: -165px -1100px; border-radius: 50%; transform: scale(0.04);
+  background: radial-gradient(closest-side, transparent 89%, rgba(234, 246, 255, 0.95) 94%, rgba(66, 177, 255, 0.45) 97%, transparent); }
+.cv-halo { left: 50%; top: 46%; width: 1400px; height: 1400px; margin: -700px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(234, 246, 255, 0.5), rgba(66, 177, 255, 0.2) 40%, rgba(56, 230, 255, 0.05) 70%, transparent); }
+.cv-beam { left: 50%; top: 97%; width: 420px; height: 1700px; margin: -1700px 0 0 -210px; transform-origin: 50% 100%;
+  background: linear-gradient(0deg, rgba(255, 255, 255, 0), #fff 8%, rgba(234, 246, 255, 0.8) 24%, rgba(66, 177, 255, 0.3) 55%, rgba(66, 177, 255, 0));
+  -webkit-mask: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); mask: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); }
+.cv-star { left: 50%; top: 97%; width: 64px; height: 64px; margin: -32px;
+  background: radial-gradient(closest-side, #fff 0 22%, rgba(234, 246, 255, 0.9) 36%, rgba(66, 177, 255, 0.35) 64%, transparent); }
+.cv-star::before { content: ''; position: absolute; left: 50%; top: 50%; width: 520px; height: 8px; margin-top: -4px; border-radius: 4px;
+  transform-origin: 0 50%; rotate: -52deg; background: linear-gradient(90deg, rgba(234, 246, 255, 0.9), rgba(66, 177, 255, 0.3) 45%, transparent); }
+.cover .gift { visibility: hidden; }
+.cover:has(.unwrap.visible) .gift { visibility: visible; }
+.cv-glint { opacity: 0; }
+.cover.still :is(.gift, .cv-fx) { display: none; }
+.cover.still, .cover.still * { animation: none !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* the camera: looking up while the cover waits, tilting down on the click (true parallax through the sky's planes) */
+  html.cv-pre #sky :is(.sk-base, .sk-stars, .sk-aurora, .d-far, .d-mid, .d-near, .d-front) { transition: transform 2.4s cubic-bezier(0.45, 0, 0.2, 1); }
+  #sky .sk-base { --cy: calc(14 * var(--u)); } #sky .sk-stars { --cy: calc(4 * var(--u)); } #sky .sk-aurora { --cy: calc(12 * var(--u)); }
+  #sky .d-far { --cy: calc(34 * var(--u)); } #sky .d-mid { --cy: calc(50 * var(--u)); } #sky .d-near { --cy: calc(62 * var(--u)); } #sky .d-front { --cy: calc(74 * var(--u)); }
+  html.cv-pre #sky :is(.sk-base, .sk-stars, .sk-aurora, .d-far, .d-mid, .d-near, .d-front) { transform: translateY(var(--cy)); }
+  /* layers built while the cover waits, so the click itself costs nothing */
+  html.cv-pre #sky :is(.sk-base, .sk-stars, .sk-aurora, .d-far, .d-mid, .d-near, .d-front), html.cv-pre .cover :is(.gift, .cv-fx > *, .cv-floor > *) { will-change: transform, opacity; }
+  html.cv-play #sky :is(.sk-base, .sk-stars, .d-far, .d-mid, .d-near, .d-front) { animation: cv-crane 3s cubic-bezier(0.45, 0, 0.2, 1) both; }
+  html.cv-play #sky .sk-aurora { animation: cv-crane 3s cubic-bezier(0.45, 0, 0.2, 1) both, cv-aurora 15s linear both; }
+
+  /* 2.45–4.0 the light falls; 3.95 it pools and the gift drops into it */
+  .cover:has(.unwrap.visible) .cv-star { animation: cv-fall 1.55s 2.45s cubic-bezier(0.42, 0, 0.8, 0.55) both, cv-out 0.35s 4s ease-out forwards; }
+  .cover:has(.unwrap.visible) .cv-pool { animation: cv-pool 10s 3.95s linear both; }
+  .cover:has(.unwrap.visible) .cv-halo { animation: cv-halo 10s 3.95s linear both; }
+  .cover:has(.unwrap.visible) .gift { animation: gift-drop 1.25s 3.95s both; }
+  /* 5.5–8.45 the held breath: a glint, one nudge, the wind-up */
+  .cover:has(.unwrap.visible) .cv-glint { animation: cv-glint 0.9s 6.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
+  .cover:has(.unwrap.visible) .gift-svg { animation: cv-nudge 0.9s 6.95s ease-in-out both, windup 0.45s 8s cubic-bezier(0.3, 0, 0.6, 1) both; }
+  /* 8.45 the open: lid and bow fly at the camera, the box sinks into the light, the beam, the ring across the snow */
+  .cover:has(.unwrap.visible) .g-bow { animation: cv-bow 0.7s 8.45s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
+  .cover:has(.unwrap.visible) .g-lid { animation: cv-lid 0.75s 8.47s cubic-bezier(0.3, 0.6, 0.4, 1) both; }
+  .cover:has(.unwrap.visible) .g-base { animation: cv-base 0.55s 8.55s ease-in both; }
+  .cover:has(.unwrap.visible) .cv-beam { animation: cv-beam 4.6s 8.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .cover:has(.unwrap.visible) .cv-ring { animation: cv-ring 1.6s 8.5s cubic-bezier(0.12, 0.8, 0.3, 1) both; }
+  /* 10.4–14.3 the name ignites out of the beam, then everything settles into the cover */
+  .cover:has(.unwrap.visible) .career { animation: emerge 1.3s 10.4s var(--out) both; }
+  .cover:has(.unwrap.visible) .career > span { animation: ignite 2s 10.4s var(--sweep) both; }
+  .cover:has(.unwrap.visible) .growth .l { animation: spark 1.6s calc(10.8s + var(--i) * 0.08s) var(--out) both; }
+  .cover:has(.unwrap.visible) .ice { animation: drip 0.8s 11.6s var(--out) both; }
+  .cover:has(.unwrap.visible) .hat { animation: hat 0.9s 11.9s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  .cover:has(.unwrap.visible) .tag { animation: ignite 1.8s 12.4s var(--sweep) both, fade-in 0.4s 12.4s ease both; }
+  .cover:has(.unwrap.visible) .meta { animation: rise 0.9s 12.8s var(--out) both; }
+  .cover:has(.unwrap.visible) .alf { animation: peek 1s 13.3s var(--out) both; }
+}
+@keyframes cv-crane { from { transform: translateY(var(--cy)); } to { transform: none; } }
+@keyframes cv-aurora { 0%, 37% { opacity: 1; } 42%, 55% { opacity: 0.55; } 60%, 100% { opacity: 1; } }
+@keyframes cv-fall { 0% { opacity: 0; transform: translate(560px, -720px) scale(0.4); } 12% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes cv-out { to { opacity: 0; transform: scale(2.2); } }
+@keyframes cv-pool { 0% { opacity: 0; transform: scale(0); } 4% { opacity: 1; transform: scale(0.62); }
+  9% { opacity: 0.75; transform: scale(0.5); } 17% { opacity: 0.75; transform: scale(0.5); }
+  44% { opacity: 1; transform: scale(0.58); } 48% { opacity: 1; transform: scale(1); }
+  72% { opacity: 0.6; transform: scale(0.85); } 100% { opacity: 0; transform: scale(0.6); } }
+@keyframes cv-halo { 0% { opacity: 0; } 5% { opacity: 0.35; } 44% { opacity: 0.5; scale: 1; } 48% { opacity: 1; scale: 1.15; } 75% { opacity: 0.45; scale: 1.1; } 100% { opacity: 0; scale: 1; } }
+@keyframes cv-glint { 0%, 88% { opacity: 1; } 0% { transform: translateX(0) skewX(-18deg); } 100% { opacity: 0; transform: translateX(760px) skewX(-18deg); } }
+@keyframes cv-nudge { 0%, 100% { rotate: 0deg; } 15% { rotate: -5deg; } 32% { rotate: 5deg; } 50% { rotate: -3deg; } 68% { rotate: 2deg; } 84% { rotate: -1deg; } }
+@keyframes cv-bow { 80% { opacity: 1; } 100% { opacity: 0; transform: translate(90px, -820px) rotate(22deg) scale(1.5); } }
+@keyframes cv-lid { 0% { transform: none; } 18% { transform: translateY(-50px) rotate(-4deg); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-40px, -760px) rotate(-14deg) scale(1.5); } }
+@keyframes cv-base { 75% { opacity: 1; } to { opacity: 0; transform: translateY(60px) scale(0.15); } }
+@keyframes cv-beam { 0% { opacity: 1; transform: scale(0.35, 0); } 10% { opacity: 1; transform: scale(1, 1); } 40% { opacity: 0.9; transform: scale(0.85, 1); } 100% { opacity: 0; transform: scale(0.2, 1.04); } }
+@keyframes cv-ring { 0% { opacity: 0; transform: scale(0.04); } 6% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cover :is(.gift, .cv-fx) { display: none; } } /* calm: the sky, then the title on the click */

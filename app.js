@@ -1,5 +1,5 @@
 // Presenter: scale-to-fit stage, fragments, keys, click, swipe, hash links, notes, preloading, slide changes
-// through the sky, per-slide sky moods, live countdowns, the gift unwrap, the raffle wheel, and (on this
+// through the sky, per-slide sky moods, live countdowns, the cover's opening, the raffle wheel, and (on this
 // computer only) live control from the admin page.
 (() => {
   const deck = document.getElementById('deck');
@@ -51,6 +51,9 @@
       i = n;
       frags(i).forEach(f => { f.classList.toggle('visible', revealAll); if (!revealAll) delete f.dataset.end; });
       slides[i].classList.add('on');
+      // the cover waits looking up at the sky; arriving back at it shows the finished title, no replay
+      slides[i].classList.toggle('still', revealAll && slides[i].matches('.cover'));
+      coverCam(false);
       fitSide(slides[i]);
       // a slide's own timer (Last Call) starts the moment the slide appears, however you got there; T or the admin restarts it
       slides[i].querySelectorAll('.clock[data-secs]').forEach(x => { x.dataset.end = Date.now() + x.dataset.secs * 1000; });
@@ -85,7 +88,7 @@
     const g = step(list, f).filter(x => !x.classList.contains('visible'));
     g.forEach(x => x.classList.add('visible'));
     for (const x of g) {
-      if (x.matches('.unwrap')) unwrap(x.closest('section'));
+      if (x.matches('.unwrap')) coverCam(true);
       if (x.matches('.back')) tone(988, 0.25, 0.06, 'sine');
       if (x.matches('.clock[data-secs]')) { x.dataset.end = Date.now() + x.dataset.secs * 1000; paintClocks(); }
     }
@@ -96,6 +99,7 @@
     const list = frags(i), v = list.filter(x => x.classList.contains('visible'));
     if (!v.length) { const k = before(i); return k === undefined ? undefined : show(k, true); }
     step(list, v.at(-1)).forEach(x => { x.classList.remove('visible'); delete x.dataset.end; });
+    if (slides[i].matches('.cover')) { slides[i].classList.remove('still'); coverCam(false); }
     report();
   }
   // T: run this slide's timer again from the top (the Mad Gab bar, the last-call clock)
@@ -124,19 +128,12 @@
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + secs);
   }
 
-  // ---------- the gift unwraps: sparkles out of the box, a bright chime ----------
-  function unwrap(sec) {
-    const r = sec.querySelector('.gift')?.getBoundingClientRect();
-    // 0-0.45 s the box winds up (deck.css), then it bursts: sparkles, a gust, a shooting star, a chime
-    [0, 110, 220, 330].forEach((t, k) => setTimeout(() => tone(180 + k * 40, 0.09, 0.035, 'triangle'), t));
-    if (r && typeof Sky !== 'undefined') {
-      const cx = r.left + r.width / 2, cy = r.top + r.height * 0.45;
-      setTimeout(() => Sky.burst(cx, cy, 160), 450);
-      setTimeout(() => Sky.gust(), 700);
-      setTimeout(() => Sky.shootingStar(), 1700);
-    }
-    setTimeout(() => tone(98, 0.6, 0.09, 'sine'), 450);
-    [523, 659, 784, 1047, 1319].forEach((hz, k) => setTimeout(() => tone(hz, 0.55, 0.05, 'sine'), 470 + k * 85));
+  // ---------- the cover's 15-second opening (deck.css, cv-*): pure CSS on two classes, so a covered window keeps time ----------
+  // cv-pre: the cover waits, the sky's planes lifted (looking up). cv-play: the click tilts the camera down and the gift opens.
+  function coverCam(play) {
+    const c = slides[i].matches('.cover') && !slides[i].classList.contains('still'), root = document.documentElement;
+    root.classList.toggle('cv-play', c && play);
+    root.classList.toggle('cv-pre', c && !play);
   }
 
   // a long prize or winner name shrinks to fit the raffle slide instead of running off it (stage px, before the scale)
@@ -555,6 +552,7 @@
       if (m.i !== i) show(m.i);
       const groups = new Map(); frags(i).forEach((x, k) => { const key = idx(x) === Infinity ? `u${k}` : idx(x); (groups.get(key) ?? groups.set(key, []).get(key)).push(x); });
       [...groups.values()].forEach((g, k) => g.forEach(x => x.classList.toggle('visible', k < (Number.isInteger(m.f) ? m.f : 0))));
+      if (slides[i].matches('.cover')) { const open = !!slides[i].querySelector('.unwrap.visible'); if (open !== document.documentElement.classList.contains('cv-play')) coverCam(open); }
       document.body.classList.toggle('editing', m.ed === true);
     };
     const playCue = sound => {
@@ -603,7 +601,7 @@
 
   const start = STATIC_SLIDE !== null && Number.isInteger(STATIC_SLIDE) ? STATIC_SLIDE + 1 : parseInt(location.hash.slice(1), 10);
   slides[0].classList.add('on');
-  show(start ? start - 1 : 0);
+  show(start ? start - 1 : 0, STATIC_SLIDE !== null && !!slides[start - 1]?.matches('.cover')); // a cover thumbnail shows the finished title
   ready = true;
   if (!start && !PREVIEW) { help.hidden = false; setTimeout(() => { help.hidden = true; }, 4000); }
 })();
