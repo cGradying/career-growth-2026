@@ -83,8 +83,11 @@
     root.dataset.vt = s.matches('.cover, .soon, .close') ? 'bloom' : s.dataset.transition === 'none' ? 'none' : 'fade';
     document.startViewTransition(turn).ready.catch(() => {}); // a fast click skips the previous change: fine
   }
-  // ---------- Mad Gab aurora-night pixel-box dissolve ----------
-  const PX_PALETTE = ['#16092f', '#211042', '#2f1760', '#462285', '#5d35a8', '#2a3578', '#24568f', '#6b9ed9', '#ffe199'];
+  // ---------- Mad Gab pixel-box dissolve: glowing blue sparks turning purple or white ----------
+  const PX_BLUES = [[56, 230, 255], [66, 177, 255], [122, 216, 255]];
+  const PX_PURPLES = [[60, 9, 108], [90, 24, 154], [123, 44, 191], [157, 78, 221], [199, 125, 255]];
+  const PX_WHITES = [[244, 236, 255], [255, 255, 255]];
+  const mixRgb = (a, b, t) => `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
   const pxActive = new WeakMap();
   function cancelPixelSwap(sec) {
     const job = pxActive.get(sec);
@@ -95,7 +98,7 @@
     sec.classList.remove('swapping', 'swap-show-back');
     pxActive.delete(sec);
   }
-  function pixelSwapCard(sec, toReveal) {
+  function pixelSwapCard(sec, toReveal, silent = false) {
     if (!sec || !sec.matches('.madgab')) return;
     const card = sec.querySelector('.card'), back = sec.querySelector('.back');
     if (!card || !back) return;
@@ -134,14 +137,17 @@
           ? (c / (COLS - 1)) * 0.55 + ((ROWS - 1 - r) / (ROWS - 1)) * 0.45
           : ((COLS - 1 - c) / (COLS - 1)) * 0.55 + ((ROWS - 1 - r) / (ROWS - 1)) * 0.45;
         const rnd = Math.random(), rnd2 = Math.random();
-        // Phase 1 covers 100% by p=0.44; Phase 2 dissolves box-by-box from p=0.50 to p=1.00
-        const inDelay = wave * 0.20 + rnd * 0.14;
-        const outStart = 0.50 + fadeWave * 0.20 + rnd2 * 0.14;
-        const tint = rnd > 0.91 ? 8 : rnd > 0.70 ? 6 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 6);
-        cells.push({ x: c * cw, y: r * ch, inDelay, outStart, color: PX_PALETTE[tint] });
+        // Phase 1 covers 100% by p=0.43 glowing blue; shifts to purple/white across swap; dissolves 0.50->1.00
+        const inDelay = wave * 0.18 + rnd * 0.14;
+        const outStart = 0.52 + fadeWave * 0.18 + rnd2 * 0.14;
+        const blue = PX_BLUES[Math.floor(Math.random() * PX_BLUES.length)];
+        const target = rnd > 0.68
+          ? PX_WHITES[Math.floor(Math.random() * PX_WHITES.length)]
+          : PX_PURPLES[Math.floor(Math.random() * PX_PURPLES.length)];
+        cells.push({ x: c * cw, y: r * ch, inDelay, outStart, blue, target });
       }
     }
-    const TOTAL_MS = 1040;
+    const TOTAL_MS = 1160;
     const SWAP_AT = 0.47;
     let swapped = false;
     const t0 = performance.now();
@@ -155,7 +161,7 @@
       back.classList.toggle('visible', toReveal);
       sec.classList.toggle('revealed', toReveal);
       sec.classList.toggle('swap-show-back', toReveal);
-      if (toReveal && sec.classList.contains('on')) tone(988, 0.25, 0.06, 'sine');
+      if (!silent && toReveal && sec.classList.contains('on')) tone(988, 0.25, 0.06, 'sine');
     };
 
     const draw = now => {
@@ -164,29 +170,38 @@
       g.clearRect(0, 0, W, H);
       for (let k = 0; k < cells.length; k++) {
         const cell = cells[k];
-        const inEnd = cell.inDelay + 0.10;
+        const inEnd = cell.inDelay + 0.11;
         const outEnd = cell.outStart + 0.16;
-        let a = 0, scale = 1, flash = false;
+        let a = 0, scale = 1;
         if (p < cell.inDelay) continue;
         if (p <= inEnd) {
-          const u = (p - cell.inDelay) / 0.10;
-          a = Math.min(1, u * 1.4);
-          scale = 0.64 + 0.36 * u;
-          flash = u < 0.28;
+          const u = (p - cell.inDelay) / 0.11;
+          a = Math.min(1, u * 1.45);
+          scale = 0.62 + 0.38 * u;
         } else if (p < cell.outStart) {
           a = 1;
         } else if (p <= outEnd) {
           const u = (p - cell.outStart) / 0.16;
           a = 1 - u * u;
-          scale = 1 - 0.38 * u;
-          flash = u < 0.14;
+          scale = 1 - 0.36 * u;
         } else continue;
 
+        // Every box arrives glowing electric blue, then morphs smoothly into brand purple or crisp white
+        const rawT = Math.max(0, Math.min(1, (p - (inEnd - 0.01)) / 0.22));
+        const shift = rawT * rawT * (3 - 2 * rawT);
         const padX = (cw * (1 - scale)) / 2;
         const padY = (ch * (1 - scale)) / 2;
+        const rx = cell.x + padX - 0.5, ry = cell.y + padY - 0.5;
+        const rw = cw * scale + 1, rh = ch * scale + 1;
+
+        if (shift < 0.72) {
+          g.globalAlpha = a * (1 - shift / 0.72) * 0.34;
+          g.fillStyle = `rgb(${cell.blue[0]},${cell.blue[1]},${cell.blue[2]})`;
+          g.fillRect(rx - 5, ry - 5, rw + 10, rh + 10);
+        }
         g.globalAlpha = a;
-        g.fillStyle = flash ? (toReveal ? '#dfd0ff' : '#d6e6ff') : cell.color;
-        g.fillRect(cell.x + padX - 0.5, cell.y + padY - 0.5, cw * scale + 1, ch * scale + 1);
+        g.fillStyle = mixRgb(cell.blue, cell.target, shift);
+        g.fillRect(rx, ry, rw, rh);
       }
       g.globalAlpha = 1;
       if (p < 1) {
@@ -509,7 +524,7 @@
       const until = hold.querySelector('.hu');
       const paint = () => {
         if (!s.hold.until) { until.textContent = ''; return; }
-        const left = Live.min(s.hold.until) * 60 - Live.nowSec();
+        const left = Math.max(0, Math.ceil(Live.min(s.hold.until) * 60 - Live.nowSec()));
         const [c, ap] = Live.clock(s.hold.until);
         until.textContent = left > 0 && left < 6 * 3600 ? `Back at ${c} ${ap} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `Back at ${c} ${ap}`;
       };
@@ -672,9 +687,24 @@
       if (STATIC_SLIDE !== null && Number.isInteger(STATIC_SLIDE)) return;
       if (!Number.isInteger(m.i) || m.i < 0 || m.i >= slides.length || m.id === me) return;
       if (m.i === introTo && intro()) return; // the deck is already there; this preview's intro lands on it by itself
-      if (m.i !== i) show(m.i, !!slides[m.i]?.matches('.cover') && !m.op); // the cover's opening only when the deck is playing it
+      const sameSlide = m.i === i;
+      if (!sameSlide) show(m.i, !!slides[m.i]?.matches('.cover') && !m.op); // the cover's opening only when the deck is playing it
+      const targetF = Number.isInteger(m.f) ? m.f : 0;
       const groups = new Map(); frags(i).forEach((x, k) => { const key = idx(x) === Infinity ? `u${k}` : idx(x); (groups.get(key) ?? groups.set(key, []).get(key)).push(x); });
-      [...groups.values()].forEach((g, k) => g.forEach(x => x.classList.toggle('visible', k < (Number.isInteger(m.f) ? m.f : 0))));
+      const vals = [...groups.values()];
+      if (slides[i].matches('.madgab')) {
+        const back = slides[i].querySelector('.back');
+        const wantBack = vals.some((g, k) => g.includes(back) && k < targetF);
+        const curBack = back?.dataset.pxTarget !== undefined ? back.dataset.pxTarget === '1' : !!back?.classList.contains('visible');
+        if (sameSlide && back && wantBack !== curBack) {
+          pixelSwapCard(slides[i], wantBack, true);
+        } else if (!pxActive.has(slides[i])) {
+          vals.forEach((g, k) => g.forEach(x => x.classList.toggle('visible', k < targetF)));
+          slides[i].classList.toggle('revealed', wantBack);
+        }
+      } else {
+        vals.forEach((g, k) => g.forEach(x => x.classList.toggle('visible', k < targetF)));
+      }
       document.body.classList.toggle('editing', m.ed === true);
     };
     const playCue = sound => {
