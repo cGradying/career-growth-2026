@@ -388,8 +388,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   .cover.op .brand img:first-child { animation: op-in var(--d-seal) var(--t-seal) ease both; } 
   .cover.op .brand .chip { animation: op-chip var(--d-chip) var(--t-chip) cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .cover.op .brand p { animation: op-word var(--d-word) var(--t-word) var(--out) both; }
-  .cover.op .career > span { animation: op-wipe 0.8s var(--t-wipe) linear both, ignite 2s var(--t-wipe) var(--sweep) both; }
-  .cover.op .growth .l { animation: spark 1.5s calc(var(--t-g) + var(--i) * 0.1296s) var(--out) both; } /* when the line's head crosses each letter */
+  /* the title itself is revealed by opening.js (clip-path behind the ribbon's sash) */
   .cover.op .hat { animation: op-hat 0.9s var(--t-hat) cubic-bezier(0.34, 1.56, 0.64, 1) both; }
   .cover.op .ice { animation: drip 0.8s var(--t-ice) var(--out) both; }
   .cover.op .tag { animation: op-in 0.5s var(--t-tag) ease both, ignite 1.8s var(--t-tag) var(--sweep) both; }
@@ -400,5 +399,4 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 @keyframes op-chip { from { opacity: 0; transform: translateX(-40px) scale(0.4) rotate(90deg); } }
 @keyframes op-word { from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-14px); } to { clip-path: inset(0 0 0 0); } }
 @keyframes op-in { from { opacity: 0; } }
-@keyframes op-wipe { from { clip-path: inset(-30% 100% -30% -6%); } to { clip-path: inset(-30% -6% -30% -6%); } }
 @keyframes op-hat { from { opacity: 0; transform: translate(80px, -300px) rotate(-70deg); } }
