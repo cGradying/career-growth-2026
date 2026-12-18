@@ -433,3 +433,55 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   section.on :is(.hl-lead, .hl-focus) { animation: rise 0.8s 0.4s var(--out) both; }
   section.on .pt-strip { animation: rise 0.8s 0.5s var(--out) both; }
 }
+
+/* ===== Org Kick-Off: Fahad Hadji Esmael (expanded native arc) ===== */
+.ko-intro .frame .ph { object-position: center 16%; }
+.ko-dir { padding: 90px 140px 150px; gap: 64px; }
+.ko-pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; width: 100%; max-width: 1580px; }
+.ko-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; padding: 54px 40px 58px; border-radius: 34px; background: radial-gradient(85% 75% at 50% 0%, rgba(199, 125, 255, 0.2), transparent 64%), linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.34); }
+.ko-card .ko-ic { width: 84px; height: 84px; color: var(--light); }
+.ko-card h3 { margin: 0; font: 800 56px/1.08 var(--mont); color: #fff; letter-spacing: -0.015em; }
+.ko-card p { margin: 0; font: 500 36px/1.32 var(--mont); color: var(--ice); text-wrap: balance; max-width: 380px; }
+
+.ko-beat { padding: 90px 160px 150px; gap: 34px; }
+.ko-beat .ko-ic { width: 132px; height: 132px; color: var(--light); margin-bottom: 10px; }
+.ko-beat .tt.l { font-size: 168px; }
+.ko-line { font: 600 62px/1.22 var(--mont); color: var(--ice); max-width: 1180px; text-wrap: balance; text-shadow: 0 4px 20px rgba(8, 0, 26, 0.72); }
+
+.ko-path { padding: 90px 120px 150px; gap: 76px; }
+.ko-stages { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; max-width: 1640px; }
+.ko-step { display: flex; align-items: center; gap: 36px; }
+.ko-st { display: flex; flex-direction: column; align-items: center; gap: 26px; width: 360px; padding: 48px 28px 46px; border-radius: 34px; background: linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.34); }
+.ko-st.lead-st { background: radial-gradient(85% 75% at 50% 0%, rgba(255, 200, 87, 0.2), transparent 64%), linear-gradient(160deg, #4b1280 0%, #26064a 100%); border-color: rgba(255, 200, 87, 0.56); }
+.ko-st .ko-st-ic { width: 108px; height: 108px; color: var(--light); }
+.ko-st.lead-st .ko-st-ic { color: var(--gold); }
+.ko-st h3 { margin: 0; font: 800 50px/1.1 var(--mont); color: #fff; letter-spacing: -0.01em; }
+.ko-arr { width: 68px; height: 34px; color: var(--light); flex: none; }
+
+.ko-prompt { padding: 90px 150px 140px; }
+.ko-blank { font: 800 108px/1.28 var(--mont); color: #fff; letter-spacing: -0.02em; max-width: 1560px; text-shadow: 0 6px 28px rgba(8, 0, 26, 0.72); }
+.ko-slot { display: inline-block; width: 470px; height: 0.14em; border-bottom: 8px solid var(--light); margin: 0 12px 0 8px; vertical-align: -0.02em; }
+
+.ko-quote { padding: 100px 190px 150px; gap: 46px; }
+.ko-q { margin: 0; font: 800 84px/1.24 var(--mont); color: #fff; letter-spacing: -0.02em; text-wrap: balance; max-width: 1460px; text-shadow: 0 6px 28px rgba(8, 0, 26, 0.75); }
+.ko-attr { font: 600 40px/1.2 var(--mont); color: #F0DAFF; letter-spacing: 0.02em; text-shadow: 0 3px 16px rgba(6, 0, 20, 0.92); }
+
+.ko-connect { padding: 60px 140px 190px; gap: 48px; }
+.ko-qrs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 56px; width: 100%; max-width: 1320px; }
+.ko-qr-card { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.ko-qr-box { width: 316px; height: 316px; padding: 20px; box-sizing: border-box; border-radius: 30px; background: #fff; border: 2px solid rgba(224, 170, 255, 0.65); box-shadow: 0 26px 56px rgba(6, 0, 20, 0.56); display: grid; place-items: center; }
+.ko-qr-box img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.ko-soc { display: flex; align-items: center; gap: 12px; font: 800 38px/1 var(--mont); color: #fff; margin-top: 4px; text-shadow: 0 3px 16px rgba(6, 0, 20, 0.92); }
+.ko-soc-ic { width: 34px; height: 34px; color: var(--light); flex: none; filter: drop-shadow(0 2px 10px rgba(6, 0, 20, 0.85)); }
+.ko-handle { font: 600 24px/1.2 var(--mono); color: #F4ECFF; text-shadow: 0 2px 14px rgba(6, 0, 20, 0.95); }
+
+@media (prefers-reduced-motion: no-preference) {
+  section.on .ko-card { animation: rise 0.8s 0.25s var(--out) both; }
+  section.on .ko-card:nth-child(2) { animation-delay: 0.37s; }
+  section.on .ko-card:nth-child(3) { animation-delay: 0.49s; }
+  section.on .ko-beat .ko-ic, section.on .ko-q, section.on .ko-blank { animation: rise 0.9s 0.12s var(--out) both; }
+  section.on .ko-line, section.on .ko-attr { animation: rise 0.8s 0.38s var(--out) both; }
+  section.on .ko-qr-card { animation: rise 0.85s 0.24s var(--out) both; }
+  section.on .ko-qr-card:nth-child(2) { animation-delay: 0.36s; }
+  section.on .ko-qr-card:nth-child(3) { animation-delay: 0.48s; }
+}
