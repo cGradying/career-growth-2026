@@ -62,6 +62,7 @@
       slides[i].querySelectorAll('img').forEach(im => { im.loading = 'eager'; });
       // the cover plays its 20 s opening when you step forward onto it (opening.js); going back shows it finished (after the mood: it measures the sky)
       if (typeof Opening !== 'undefined') { if (slides[i].matches('.cover') && !revealAll && !calm.matches) Opening.play(slides[i]); else Opening.stop(); }
+      if (typeof Egress !== 'undefined') { if (slides[i].matches('.close')) Egress.play(slides[i]); else Egress.stop(); }
       const p = seq.indexOf(i) + 1;
       bar.style.width = `${(Math.max(p, 1) / seq.length) * 100}%`;
       count.textContent = p ? `${p} / ${seq.length}` : `${i + 1} · off the run`;
