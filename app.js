@@ -49,7 +49,9 @@
     const turn = () => {
       slides[i].classList.remove('on');
       i = n;
+      cancelPixelSwap(slides[i]);
       frags(i).forEach(f => { f.classList.toggle('visible', revealAll); if (!revealAll) delete f.dataset.end; });
+      if (slides[i].matches('.madgab')) slides[i].classList.toggle('revealed', revealAll);
       slides[i].classList.add('on');
       fitSide(slides[i]);
       // a slide's own timer (Last Call) starts the moment the slide appears, however you got there; T or the admin restarts it
@@ -81,11 +83,134 @@
     root.dataset.vt = s.matches('.cover, .soon, .close') ? 'bloom' : s.dataset.transition === 'none' ? 'none' : 'fade';
     document.startViewTransition(turn).ready.catch(() => {}); // a fast click skips the previous change: fine
   }
+  // ---------- Mad Gab AWS pixel-box dissolve ----------
+  const PX_PALETTE = ['#240046', '#3C096C', '#6D28D9', '#7C3AED', '#A66BFF', '#C77DFF', '#38E6FF', '#42B1FF', '#F4ECFF'];
+  const pxActive = new WeakMap();
+  function cancelPixelSwap(sec) {
+    const job = pxActive.get(sec);
+    if (!job) return;
+    cancelAnimationFrame(job.raf);
+    clearTimeout(job.swapT);
+    job.cv.remove();
+    sec.classList.remove('swapping', 'swap-show-back');
+    pxActive.delete(sec);
+  }
+  function pixelSwapCard(sec, toReveal) {
+    if (!sec || !sec.matches('.madgab')) return;
+    const card = sec.querySelector('.card'), back = sec.querySelector('.back');
+    if (!card || !back) return;
+    cancelPixelSwap(sec);
+    if (calm.matches || document.hidden || !ready) {
+      back.classList.toggle('visible', toReveal);
+      sec.classList.toggle('revealed', toReveal);
+      return;
+    }
+    const cv = document.createElement('canvas');
+    cv.className = 'px-wipe';
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = card.clientWidth || 1400, H = card.clientHeight || 600;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d');
+    if (!g) {
+      back.classList.toggle('visible', toReveal);
+      sec.classList.toggle('revealed', toReveal);
+      return;
+    }
+    g.scale(dpr, dpr);
+    card.append(cv);
+    back.dataset.pxTarget = toReveal ? '1' : '0';
+    sec.classList.add('swapping');
+    sec.classList.toggle('swap-show-back', !toReveal);
+
+    const COLS = 20, ROWS = 9;
+    const cw = W / COLS, ch = H / ROWS;
+    const cells = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const wave = toReveal
+          ? (c / (COLS - 1)) * 0.62 + (r / (ROWS - 1)) * 0.38
+          : ((COLS - 1 - c) / (COLS - 1)) * 0.62 + (r / (ROWS - 1)) * 0.38;
+        const fadeWave = toReveal
+          ? (c / (COLS - 1)) * 0.55 + ((ROWS - 1 - r) / (ROWS - 1)) * 0.45
+          : ((COLS - 1 - c) / (COLS - 1)) * 0.55 + ((ROWS - 1 - r) / (ROWS - 1)) * 0.45;
+        const rnd = Math.random(), rnd2 = Math.random();
+        // Phase 1 covers 100% by p=0.44; Phase 2 dissolves box-by-box from p=0.50 to p=1.00
+        const inDelay = wave * 0.20 + rnd * 0.14;
+        const outStart = 0.50 + fadeWave * 0.20 + rnd2 * 0.14;
+        const tint = rnd > 0.92 ? 8 : rnd > 0.72 ? 6 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 6);
+        cells.push({ x: c * cw, y: r * ch, inDelay, outStart, color: PX_PALETTE[tint] });
+      }
+    }
+    const TOTAL_MS = 1040;
+    const SWAP_AT = 0.47;
+    let swapped = false;
+    const t0 = performance.now();
+    const job = { raf: 0, swapT: 0, cv };
+    pxActive.set(sec, job);
+
+    const commitFace = () => {
+      if (swapped) return;
+      swapped = true;
+      delete back.dataset.pxTarget;
+      back.classList.toggle('visible', toReveal);
+      sec.classList.toggle('revealed', toReveal);
+      sec.classList.toggle('swap-show-back', toReveal);
+      if (toReveal && sec.classList.contains('on')) tone(988, 0.25, 0.06, 'sine');
+    };
+
+    const draw = now => {
+      const p = Math.min(1, (now - t0) / TOTAL_MS);
+      if (p >= SWAP_AT && !swapped) commitFace();
+      g.clearRect(0, 0, W, H);
+      for (let k = 0; k < cells.length; k++) {
+        const cell = cells[k];
+        const inEnd = cell.inDelay + 0.10;
+        const outEnd = cell.outStart + 0.16;
+        let a = 0, scale = 1, flash = false;
+        if (p < cell.inDelay) continue;
+        if (p <= inEnd) {
+          const u = (p - cell.inDelay) / 0.10;
+          a = Math.min(1, u * 1.4);
+          scale = 0.64 + 0.36 * u;
+          flash = u < 0.28;
+        } else if (p < cell.outStart) {
+          a = 1;
+        } else if (p <= outEnd) {
+          const u = (p - cell.outStart) / 0.16;
+          a = 1 - u * u;
+          scale = 1 - 0.38 * u;
+          flash = u < 0.14;
+        } else continue;
+
+        const padX = (cw * (1 - scale)) / 2;
+        const padY = (ch * (1 - scale)) / 2;
+        g.globalAlpha = a;
+        g.fillStyle = flash ? '#F4ECFF' : cell.color;
+        g.fillRect(cell.x + padX - 0.5, cell.y + padY - 0.5, cw * scale + 1, ch * scale + 1);
+      }
+      g.globalAlpha = 1;
+      if (p < 1) {
+        job.raf = requestAnimationFrame(draw);
+      } else {
+        commitFace();
+        cancelPixelSwap(sec);
+      }
+    };
+    job.raf = requestAnimationFrame(draw);
+    // Safety fallback in case a tab stalls mid-flight
+    job.swapT = setTimeout(() => { commitFace(); cancelPixelSwap(sec); }, TOTAL_MS + 250);
+  }
+
   function next() {
     if (intro()) return Chapter.skip(); // the presenter's next click skips the intro straight to the slide
     const list = frags(i), f = list.find(x => !x.classList.contains('visible'));
     if (!f) { const k = after(i); return k === undefined ? undefined : show(k); }
     const g = step(list, f).filter(x => !x.classList.contains('visible'));
+    if (slides[i].matches('.madgab') && g.some(x => x.matches('.back'))) {
+      pixelSwapCard(slides[i], true);
+      report();
+      return;
+    }
     g.forEach(x => x.classList.add('visible'));
     for (const x of g) {
       if (x.matches('.back')) tone(988, 0.25, 0.06, 'sine');
@@ -97,7 +222,13 @@
     if (intro()) return Chapter.skip();
     const list = frags(i), v = list.filter(x => x.classList.contains('visible'));
     if (!v.length) { const k = before(i); return k === undefined ? undefined : show(k, true); }
-    step(list, v.at(-1)).forEach(x => { x.classList.remove('visible'); delete x.dataset.end; });
+    const g = step(list, v.at(-1));
+    if (slides[i].matches('.madgab') && g.some(x => x.matches('.back'))) {
+      pixelSwapCard(slides[i], false);
+      report();
+      return;
+    }
+    g.forEach(x => { x.classList.remove('visible'); delete x.dataset.end; });
     report();
   }
   // T: run this slide's timer again from the top (the Mad Gab bar, the last-call clock)
@@ -583,7 +714,11 @@
     });
     report = () => {
       const steps = new Map(); // one click = one step, however many fragments it reveals
-      frags(i).forEach((x, k) => { const key = idx(x) === Infinity ? `u${k}` : idx(x); steps.set(key, (steps.get(key) ?? true) && x.classList.contains('visible')); });
+      frags(i).forEach((x, k) => {
+        const key = idx(x) === Infinity ? `u${k}` : idx(x);
+        const vis = x.dataset.pxTarget !== undefined ? x.dataset.pxTarget === '1' : x.classList.contains('visible');
+        steps.set(key, (steps.get(key) ?? true) && vis);
+      });
       live.send({ t: 'pos', id: me, ed: editing, muted, op: typeof Opening !== 'undefined' && Opening.busy, i, f: [...steps.values()].filter(Boolean).length, n: steps.size });
     };
     apply(live.load());
