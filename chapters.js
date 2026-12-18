@@ -66,15 +66,14 @@ const Chapter = (() => {
     if (!c) return done();
     busy = true; pending = done;
     $('.ch-num').textContent = `Chapter ${pad(c.n)} of 08`;
-    letters(c.name);
     $('.ch-line').textContent = c.line;
     $('.ch-time').textContent = span(id);
     $('.ch-time').hidden = !$('.ch-time').textContent;
     el.dataset.ch = id; el.hidden = false;
+    letters(c.name); // after unhiding: a hidden name measures 0 wide and never fits
     void el.offsetWidth; // restart every CSS beat
     el.classList.add('play'); deck.classList.add('ch-hide'); root.classList.add('ch-fly');
     tone(523, 0.18, 0.04, 'triangle'); later(450, () => tone(784, 0.3, 0.05, 'triangle'));
-    later(700, () => { if (typeof Sky !== 'undefined' && Sky.warp) Sky.warp(2300); });
     // mid-flight, while the planes are blown out, the next set takes the stage without a crossfade
     later(AT.swap, () => {
       root.classList.add('ch-cut');
@@ -83,8 +82,8 @@ const Chapter = (() => {
       requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('ch-cut')));
     });
     later(AT.burst, () => {
-      const r = $('.ch-medal').getBoundingClientRect();
-      if (typeof Sky !== 'undefined') Sky.burst(r.left + r.width / 2, r.top + r.height / 2, 140, 'gold');
+      const r = $('.ch-name').getBoundingClientRect();
+      if (typeof Sky !== 'undefined') Sky.burst(r.left + r.width / 2, r.top + r.height / 2, 100, 'gold');
       [659, 880, 1047, 1319].forEach((hz, k) => later(k * 90, () => tone(hz, 0.45, 0.04, 'sine')));
     });
     later(AT.slide, () => { const go = pending; pending = null; deck.classList.remove('ch-hide'); if (go) go(); });

@@ -18,7 +18,7 @@ html { --u: min(1vh, 0.5625vw); }
 }
 @keyframes drift { from { translate: calc(var(--dx) * -1) 0; } to { translate: var(--dx) 0; } }
 .sk-base { inset: 0; background: linear-gradient(180deg, #0a0420 0%, #160838 30%, #2a0b5c 55%, #4a168a 74%, #8a3cc4 88%, #c58aec 100%); }
-.sk-stars { inset: -5%; background: url(assets/stars.webp) 0 0 / 1100px repeat; opacity: 0.85; }
+.sk-stars { inset: -5%; background: url(assets/stars.webp) 0 0 / 1100px repeat; opacity: 0.7; }
 .sk-stars.b { background-size: 1500px; background-position: 520px 310px; opacity: 0.5; }
 .sk-aurora { inset: 0; transition: opacity 1.6s ease; }
 .sk-aur { left: -12vw; width: 124vw; top: -10vh; height: 82vh; background: center / 100% 100% no-repeat; }
@@ -27,7 +27,7 @@ html { --u: min(1vh, 0.5625vw); }
 .sk-glow { left: 50%; bottom: calc(8 * var(--u)); width: 90vw; height: calc(60 * var(--u)); translate: -50% 0; background: radial-gradient(closest-side, rgba(255, 200, 87, 0.34), rgba(255, 153, 255, 0.14) 52%, transparent); transition: opacity 1.6s ease, filter 0.8s ease; filter: brightness(var(--sky-glow, 1)); }
 .sk-pines { left: -4vw; right: -4vw; bottom: calc(9 * var(--u)); height: calc(44 * var(--u)); background: url(assets/pines.webp) center bottom / auto 100% repeat-x; filter: brightness(0.62) saturate(0.75) hue-rotate(18deg); transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.6s ease; }
 .sk-hills { left: -6vw; right: -6vw; bottom: calc(-3 * var(--u)); height: calc(27 * var(--u)); background: url(assets/snow-hills.webp) center top / 100% 100%; transition: transform 1.6s cubic-bezier(0.16, 1, 0.3, 1); }
-#sky canvas { inset: 0; width: 100%; height: 100%; }
+#sky canvas { inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .sk-grain { inset: 0; background: url(assets/grain.webp) center / cover; mix-blend-mode: overlay; opacity: 0.16; }
 
 /* ---------- scenery sets: one set per part of the day, crossfading over the ground ----------
@@ -177,8 +177,6 @@ html[data-mood="quiet"] .sk-aurora { opacity: 0.45; }
 html[data-mood="quiet"] .sk-glow { opacity: 0.2; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sk-stars { animation: twinkle 4.5s ease-in-out infinite alternate; }
-  .sk-stars.b { animation-duration: 6.5s; animation-delay: -3s; }
   /* the fade: blue curtain and violet curtain trade places, slowly */
   .sk-aur.a { animation: aur-a 26s ease-in-out infinite; }
   .sk-aur.b { animation: aur-b 26s ease-in-out infinite; }
@@ -324,3 +322,5 @@ html.preview body { cursor: default; }
 .sc-lake { background: radial-gradient(46% 14% at 50% 12%, rgba(240, 220, 255, 0.22), transparent 70%), linear-gradient(180deg, #3a157a 0%, #2c0e66 30%, #230a56 65%, #1d0848 100%); -webkit-mask: linear-gradient(180deg, transparent, #000 34%); mask: linear-gradient(180deg, transparent, #000 34%); }
 .sc-lake::before { opacity: 0.8; }
 .sc-lake::after { display: none; }
+/* parols retired everywhere (client, 2026-12-18): the finale's row of star lanterns on the wire goes too */
+html[data-scene] .sc-lights .fps { display: none; } html[data-scene="finale"] .sc-lights .bulb { display: inline; } /* plain bulbs on the finale wire */

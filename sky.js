@@ -67,15 +67,13 @@ const Sky = (() => {
   }
 
   function size() {
-    dpr = 1; // pixel snow is square pixels: a 1x canvas looks the same and fills 2–4x fewer pixels per frame
+    dpr = 0.5; // half-resolution canvas, scaled up pixelated: a quarter of the pixels to clear, draw and upload each frame
     W = cv.width = Math.round(innerWidth * dpr); H = cv.height = Math.round(innerHeight * dpr);
     const area = (innerWidth * innerHeight) / (1920 * 1080);
-    baseCount = Math.round(90 * Math.min(2, area) + 20);
+    baseCount = Math.round(55 * Math.min(2, area) + 15);
     flakes = []; far = [];
     syncPool();
-    near = Array.from({ length: Math.max(6, Math.min(10, Math.round(8 * area))) }, () => spawn(false, 2));
-    const twCount = Math.max(10, Math.round(18 * Math.min(1.6, area)));
-    twinkles = Array.from({ length: twCount }, spawnTwinkle);
+    near = []; twinkles = []; // no floating bokeh, no pulsing twinkles (client: too busy, too laggy)
     if (isCalm()) draw(0, 0);
   }
 
@@ -272,6 +270,7 @@ const Sky = (() => {
   }
 
   function warp(ms = 1600, opts = {}) {
+    return Promise.resolve(); // the warp stream is retired (client: it read as a black hole)
     if (isCalm()) return Promise.resolve();
     ms = Number.isFinite(ms) && ms > 0 ? ms : 1600;
     const w0 = warpS ? w : 0;

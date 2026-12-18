@@ -94,7 +94,9 @@
   let ac = null, muted = PREVIEW;
   if (typeof Chapter !== 'undefined') Chapter.init({ tone: (...a) => tone(...a) });
   // the audio engine is created on the presenter's first key or click, never in the middle of a chapter intro
-  const warm = () => { try { ac ??= new AudioContext(); } catch {} };
+  // the audio engine takes ~190 ms to create: build it while the page is idle, and only wake it (instant) on the first press
+  (window.requestIdleCallback || setTimeout)(() => { try { ac ??= new AudioContext(); } catch {} }, { timeout: 4000 });
+  const warm = () => { try { ac?.state === 'suspended' && ac.resume(); } catch {} };
   addEventListener('pointerdown', warm, { once: true }); addEventListener('keydown', warm, { once: true });
   function tone(hz, secs, vol = 0.08, type = 'square') {
     if (muted) return;
@@ -109,11 +111,11 @@
   // ---------- the gift unwraps: sparkles out of the box, a bright chime ----------
   function unwrap(sec) {
     const r = sec.querySelector('.gift')?.getBoundingClientRect();
-    // 0-0.45 s the box winds up (deck.css), then it bursts: sparkles, a push through the snow, a gust, a shooting star, a chime
+    // 0-0.45 s the box winds up (deck.css), then it bursts: sparkles, a gust, a shooting star, a chime
     [0, 110, 220, 330].forEach((t, k) => setTimeout(() => tone(180 + k * 40, 0.09, 0.035, 'triangle'), t));
     if (r && typeof Sky !== 'undefined') {
       const cx = r.left + r.width / 2, cy = r.top + r.height * 0.45;
-      setTimeout(() => { Sky.burst(cx, cy, 220); Sky.warp(1100, { cx, cy }); }, 450);
+      setTimeout(() => Sky.burst(cx, cy, 160), 450);
       setTimeout(() => Sky.gust(), 700);
       setTimeout(() => Sky.shootingStar(), 1700);
     }

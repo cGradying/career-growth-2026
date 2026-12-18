@@ -82,6 +82,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .meta span + span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 22px; background: var(--lilac); vertical-align: 4px; }
 .cover .alf { position: absolute; right: 120px; bottom: 0; width: 300px; }
 .cover:not(:has(.unwrap.visible)) :is(.mark, .alf) { visibility: hidden; }
+.cover .g-rays { display: none; }
 .cover .gift :is(.g-rays, .g-beam, .g-ring, .g-orbit) { position: absolute; left: 50%; top: 50%; pointer-events: none; }
 .cover .g-rays { width: 1500px; height: 1500px; margin: -750px 0 0 -750px; z-index: -1; opacity: 0.5;
   background: repeating-conic-gradient(from 0deg, rgba(255, 226, 160, 0) 0deg 6deg, rgba(255, 226, 160, 0.22) 8deg 11deg, rgba(255, 226, 160, 0) 13deg 20deg);
@@ -90,11 +91,11 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   background: linear-gradient(0deg, rgba(255, 252, 240, 0.95), rgba(255, 214, 140, 0.6) 30%, rgba(199, 125, 255, 0.18) 70%, rgba(199, 125, 255, 0));
   -webkit-mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); mask: linear-gradient(90deg, transparent, #000 38%, #000 62%, transparent); }
 .cover .g-ring { width: 320px; height: 320px; margin: -160px 0 0 -160px; border-radius: 50%; border: 10px solid rgba(255, 240, 200, 0.95); box-shadow: 0 0 50px rgba(255, 214, 140, 0.85), inset 0 0 50px rgba(255, 214, 140, 0.6); opacity: 0; }
-.cover .g-orbit { width: 0; height: 0; }
+.cover .g-orbit { display: none; }
 .cover .g-orbit i { position: absolute; width: 44px; height: 44px; left: -22px; top: -22px; background: url(assets/sparkle.webp) center / contain no-repeat; transform: rotate(var(--a)) translateX(var(--r)); }
 .cover .g-flash { position: absolute; inset: 0; z-index: 3; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 52%, #fff 0, rgba(255, 248, 228, 0.92) 16%, rgba(255, 214, 140, 0.4) 42%, rgba(199, 125, 255, 0.12) 62%, transparent 80%); }
 .cover .confetti { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 2; pointer-events: none; }
-.confetti i { position: absolute; left: -8px; top: -19px; width: 16px; height: 38px; border-radius: 4px; background: var(--c); opacity: 0; box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); }
+.confetti i { position: absolute; left: -8px; top: -19px; width: 16px; height: 38px; border-radius: 4px; background: var(--c); opacity: 0; }
 .confetti i.d { width: 18px; height: 18px; left: -9px; top: -9px; border-radius: 50%; }
 .confetti i.t { width: 46px; height: 46px; left: -23px; top: -23px; border-radius: 0; background: url(assets/sparkle.webp) center / contain no-repeat; box-shadow: none; }
 
@@ -247,11 +248,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   section.on.cover:not(:has(.unwrap.visible)) .gift { animation: gift-drop 1.25s 0.1s both; }
   .cover .gift-svg { animation: bob 3.2s ease-in-out infinite, fidget 4.8s 2.4s ease-in-out infinite; }
   .cover .g-glow { animation: breathe 3.2s ease-in-out infinite; }
-  .cover .g-rays { animation: rays 46s linear infinite; }
-  .cover .g-orbit { animation: rays 18s linear infinite reverse; }
-  .cover .g-orbit i { animation: twinkle 1.8s calc(var(--k) * -0.45s) ease-in-out infinite alternate; }
   .cover:has(.unwrap.visible) .gift-svg { animation: windup 0.45s cubic-bezier(0.3, 0, 0.6, 1) both; }
-  .cover:has(.unwrap.visible) .g-orbit { animation: orbit-out 0.7s 0.4s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
   .cover:has(.unwrap.visible) .g-rays { animation: rays-burst 1.6s 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .cover:has(.unwrap.visible) .g-beam { animation: beam 1.9s 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
   .cover:has(.unwrap.visible) .g-ring { animation: ring-out 0.95s 0.45s cubic-bezier(0.12, 0.8, 0.3, 1) both; }

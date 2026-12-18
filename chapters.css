@@ -74,10 +74,6 @@
 
   /* the camera: one timeline per depth plane. Out (0.8–1.9 s) the plane rushes past the lens; in (1.9–3.3 s) the next set comes out of the distance.
      drift stays listed so the planes' idle parallax keeps running through the flight */
-  html.ch-fly #sky .d-front { animation: drift 46s ease-in-out infinite alternate, ch-fly-front 2.5s 0.8s both; }
-  html.ch-fly #sky .d-near { animation: drift 46s ease-in-out infinite alternate, ch-fly-near 2.5s 0.8s both; }
-  html.ch-fly #sky .d-mid { animation: drift 46s ease-in-out infinite alternate, ch-fly-mid 2.5s 0.8s both; }
-  html.ch-fly #sky .d-far { animation: drift 46s ease-in-out infinite alternate, ch-fly-far 2.5s 0.8s both; }
   /* the set swap mid-flight: only the scenery pieces skip their crossfade (a universal selector here restyles all ~1,800 sky nodes) */
   html.ch-cut :is(.sc, .sk-pines, .sk-hills, .sk-mtn, .sk-branch) { transition: none !important; }
 }
@@ -161,3 +157,9 @@
 html[data-mood="quiet"] #sky .sk-mtn { opacity: 0.42; }
 #sky .sk-branch { left: -3vw; top: calc(-5 * var(--u)); height: calc(46 * var(--u)); aspect-ratio: 885 / 792; background: url(assets/branch.webp) left top / contain no-repeat; opacity: 0; transform: translate(-6%, -6%); transition: opacity 1.4s ease, transform 1.8s cubic-bezier(0.16, 1, 0.3, 1); filter: drop-shadow(0 18px 30px rgba(8, 0, 26, 0.55)); }
 html[data-scene="cabin"] #sky .sk-branch, html[data-scene="lake"] #sky .sk-branch { opacity: 1; transform: none; }
+
+/* retired (client: the background shrinking into the middle and the spinning medallion read as a black hole, and lagged) */
+#chapter .ch-medal, #chapter .ch-halo { display: none; }
+/* with the medallion gone the chapter card is just its words, centred and wider */
+#chapter .ch-text { width: 1500px; align-items: center; text-align: center; }
+#chapter .ch-name { width: 1400px; text-align: center; }
