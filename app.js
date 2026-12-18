@@ -83,8 +83,8 @@
     root.dataset.vt = s.matches('.cover, .soon, .close') ? 'bloom' : s.dataset.transition === 'none' ? 'none' : 'fade';
     document.startViewTransition(turn).ready.catch(() => {}); // a fast click skips the previous change: fine
   }
-  // ---------- Mad Gab AWS pixel-box dissolve ----------
-  const PX_PALETTE = ['#240046', '#3C096C', '#6D28D9', '#7C3AED', '#A66BFF', '#C77DFF', '#38E6FF', '#42B1FF', '#F4ECFF'];
+  // ---------- Mad Gab aurora-night pixel-box dissolve ----------
+  const PX_PALETTE = ['#16092f', '#211042', '#2f1760', '#462285', '#5d35a8', '#2a3578', '#24568f', '#6b9ed9', '#ffe199'];
   const pxActive = new WeakMap();
   function cancelPixelSwap(sec) {
     const job = pxActive.get(sec);
@@ -137,7 +137,7 @@
         // Phase 1 covers 100% by p=0.44; Phase 2 dissolves box-by-box from p=0.50 to p=1.00
         const inDelay = wave * 0.20 + rnd * 0.14;
         const outStart = 0.50 + fadeWave * 0.20 + rnd2 * 0.14;
-        const tint = rnd > 0.92 ? 8 : rnd > 0.72 ? 6 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 6);
+        const tint = rnd > 0.91 ? 8 : rnd > 0.70 ? 6 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * 6);
         cells.push({ x: c * cw, y: r * ch, inDelay, outStart, color: PX_PALETTE[tint] });
       }
     }
@@ -185,7 +185,7 @@
         const padX = (cw * (1 - scale)) / 2;
         const padY = (ch * (1 - scale)) / 2;
         g.globalAlpha = a;
-        g.fillStyle = flash ? '#F4ECFF' : cell.color;
+        g.fillStyle = flash ? (toReveal ? '#dfd0ff' : '#d6e6ff') : cell.color;
         g.fillRect(cell.x + padX - 0.5, cell.y + padY - 0.5, cw * scale + 1, ch * scale + 1);
       }
       g.globalAlpha = 1;
