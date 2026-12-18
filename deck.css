@@ -380,7 +380,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .winner { background: rgba(20, 4, 45, 0.82); }
 
 
-/* ===== cover opening, about 32 s (build/opening.js draws the light; these are the deck's own pieces on the same clock) =====
+/* ===== cover opening, about 31 s (build/opening.js draws the light; these are the deck's own pieces on the same clock) =====
    0–3.3 the logos lock up centred over the grid, then fly to the header · 14.2–15.0 the line writes CAREER (a wipe at its
    pace) · 15.4–16.2 it writes GROWTH, each letter igniting as it passes · 16.5 the hat · 16.65 icicles · 16.9 tag · 17.3 meta · 17.9 Alf. */
 @media (prefers-reduced-motion: no-preference) {

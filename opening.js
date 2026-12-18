@@ -10,7 +10,7 @@ window.Opening = (() => {
   const VP = [960, 520]; // the vanishing point: the horizon, the warp, the logos
   // Story time (the 20 s the scene is written in) runs through a smooth time warp: the start and the gift's making
   // play slower than written, so nothing arrives suddenly. ds/dt eases between 1, 0.62 (the start) and 0.42 (the gift).
-  const RATE = s => Math.min(1 - 0.38 * (1 - smooth(3.0, 3.9, s)), 1 - 0.7 * smooth(5.8, 6.3, s) * (1 - smooth(8.2, 8.7, s)),
+  const RATE = s => Math.min(1 - 0.38 * (1 - smooth(3.0, 3.9, s)), 1 - 0.55 * smooth(3.45, 3.85, s) * (1 - smooth(5.65, 6.05, s)), 1 - 0.3 * smooth(5.9, 6.3, s) * (1 - smooth(8.1, 8.5, s)),
     1 - 0.58 * smooth(8.0, 8.9, s) * (1 - smooth(11.5, 12.3, s)), 1 - 0.35 * smooth(12.8, 13.1, s) * (1 - smooth(14.0, 14.4, s)));
   function smooth(a, b, x) { const p = Math.min(1, Math.max(0, (x - a) / (b - a))); return p * p * (3 - 2 * p); }
   const TABLE = (() => { const tb = [0]; let st = 0; while (st < 20) { st += RATE(st) / 240; tb.push(Math.min(20, st)); } return tb; })();
@@ -162,56 +162,50 @@ void main(){
 precision highp float; in vec3 vC; in float vA; out vec4 o;
 void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3.) * (1. - smoothstep(.8, 1., d)); o = vec4(vC * vA * f, 0.); }`;
   let formN = 0;
-  // the partners' and sponsors' bands: revealed by the comet's head, then dissolved (noise) into its dust
-  const VS_BAND = `#version 300 es
-in vec2 a; uniform vec2 uRes; uniform vec4 uRect; out vec2 vUV;
-void main(){ vUV = (a + 1.) * .5; vec2 X = uRect.xy + vUV * uRect.zw; gl_Position = vec4(X.x / uRes.x * 2. - 1., 1. - X.y / uRes.y * 2., 0., 1.); }`;
-  const FS_BAND = `#version 300 es
-precision highp float; in vec2 vUV; uniform sampler2D uTex; uniform float uRev, uDir, uDis, uA; out vec4 o;
-float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
-void main(){
-  vec4 c = texture(uTex, vUV);
-  float x = uDir > 0. ? vUV.x : 1. - vUV.x, rev = smoothstep(uRev + .02, uRev - .06, x);
-  float front = exp(-pow((x - uRev) / .018, 2.)) * step(.001, uRev) * step(uRev, .999);
-  float n = vn(vUV * vec2(150., 22.)) * .6 + vn(vUV * vec2(420., 60.)) * .4, keep = smoothstep(uDis - .02, uDis + .01, n);
-  float edge = (1. - smoothstep(0., .022, abs(n - uDis))) * step(.001, uDis) * step(uDis, .999) * .7;
-  float a = c.a * rev * keep * uA;
-  o = vec4(c.rgb * a + vec3(.75, .88, 1.) * (front * .9 + edge * 1.4) * c.a * uA * rev, a);
-}`;
+  // the partners and sponsors: cards floating out of the warp around the comet (one atlas, build/make_bands.py)
+  const VS_CARD = `#version 300 es
+in vec2 a; uniform vec2 uRes; uniform vec4 uRect, uUV; uniform float uRot; out vec2 vUV;
+void main(){ vUV = uUV.xy + (a * .5 + .5) * uUV.zw; vec2 l = a * .5 * uRect.zw; float c = cos(uRot), s = sin(uRot);
+  vec2 X = uRect.xy + vec2(c * l.x - s * l.y, s * l.x + c * l.y); gl_Position = vec4(X.x / uRes.x * 2. - 1., 1. - X.y / uRes.y * 2., 0., 1.); }`;
+  const FS_CARD = `#version 300 es
+precision highp float; in vec2 vUV; uniform sampler2D uTex; uniform float uA; uniform vec3 uTint; out vec4 o;
+void main(){ vec4 c = texture(uTex, vUV); float a = c.a * uA; o = vec4(c.rgb * uTint * a, a); }`;
+  // the comet's dust: shed along its flight through the valley in the partners' and sponsors' colours, it hangs in
+  // the air where the comet passed, then pours into the gift as the line draws it
   const VS_DUST = `#version 300 es
-in vec2 aS; in vec3 aCol; in vec4 aK;   // aS: start (stage px), aK: delay, size, swirl, phase
+in vec2 aS; in vec3 aCol; in vec4 aK;   // aS: where the comet shed it (stage px), aK: shed time, size, swirl, phase
 uniform vec2 uRes, uO, uG; uniform vec4 uCam; uniform float uT, uS, uDpr; out vec3 vC; out float vA;
 float io3(float p){ return p < .5 ? 4. * p * p * p : 1. - pow(-2. * p + 2., 3.) / 2.; }
 void main(){
-  float h = io3(clamp((uT - aK.x) / .95, 0., 1.)), a = h * 5. * aK.z + aK.w;
-  vec2 mid = mix(aS, uG, .5) + vec2(0., -220.), s = mix(mix(aS, mid, h), mix(mid, uG, h), h) + vec2(cos(a), sin(a) * .5) * 70. * sin(3.14159 * h);
+  float go = 8.05 + .45 * fract(aK.w * 1.37), h = io3(clamp((uT - go) / .95, 0., 1.)), a = h * 5. * aK.z + aK.w;
+  vec2 S = aS + vec2(sin(uT * 1.3 + aK.w), cos(uT * 1.1 + aK.w * 1.7)) * 9. * (1. - h);
+  vec2 mid = mix(S, uG, .5) + vec2(0., -200.), s = mix(mix(S, mid, h), mix(mid, uG, h), h) + vec2(cos(a), sin(a) * .5) * 60. * sin(3.14159 * h);
   vec2 X = uO + s * uS; X = uCam.xy + (X - uCam.xy) * uCam.z;
-  vA = smoothstep(aK.x - .05, aK.x + .12, uT) * (1. - smoothstep(.82, 1., h)) * (.7 + .3 * sin(uT * 16. + aK.w));
-  vC = mix(aCol, vec3(.8, .9, 1.), h * .7); gl_PointSize = max(1., aK.y * uS * (1. + .6 * sin(3.14159 * h)) * uDpr);
+  vA = smoothstep(aK.x - .02, aK.x + .18, uT) * (1. - smoothstep(.82, 1., h)) * (.65 + .35 * sin(uT * 16. + aK.w));
+  vC = mix(aCol, vec3(.85, .92, 1.), h * .6); gl_PointSize = max(1., aK.y * uS * (1. + .5 * sin(3.14159 * h)) * uDpr);
   gl_Position = vec4(X.x / uRes.x * 2. - 1., 1. - X.y / uRes.y * 2., 0., 1.);
 }`;
-  const BANDY = [262, 520], BANDW = 1400, BANDH = 1400 * 209 / 1500; // stage px: the bands' centres, their size
-  const bands = [{ src: 'assets/partners-band.webp', tex: null, dir: 1, rev: [6.25, 7.05], dis: [8.0, 8.5] }, { src: 'assets/sponsors-band.webp', tex: null, dir: -1, rev: [7.35, 8.0], dis: [8.1, 8.6] }];
-  let dustN = 0;
-  function loadBands() { // textures, and 1500 dust grains from each band's own pixels (more from the logos than the glow)
-    const all = []; let left = bands.length;
-    bands.forEach((b, bi) => { const im = new Image(); im.onload = () => {
-      b.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  // card i: [atlas cell, angle (deg), story time it emerges]; titles: [atlas strip, from, to]
+  const CARDS = [[0, 200, 3.62], [1, 340, 3.8], [2, 160, 3.98], [3, 20, 4.16], [4, 270, 4.62], [5, 205, 4.78], [6, 335, 4.94], [7, 155, 5.1], [8, 25, 5.26]];
+  const TITLES = [[0, 3.5, 4.62], [1, 4.55, 5.62]];
+  let cardTex = null, palette = [[0.92, 0.96, 1]], dustN = 0;
+  function loadCards() {
+    const im = new Image(); im.onload = () => {
+      cardTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, cardTex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const c = document.createElement('canvas'); c.width = 300; c.height = 42; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 300, 42);
-      const d = x.getImageData(0, 0, 300, 42).data, R = rng(31 + bi);
-      for (let k = 0, n = 0; k < 80000 && n < 1500; k++) {
-        const px = Math.floor(R() * 300), py = Math.floor(R() * 42), i = (py * 300 + px) * 4, al = d[i + 3] / 255; if (al < 0.4) continue;
-        const sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]), lum = (d[i] + d[i + 1] + d[i + 2]) / 765;
-        if (sat < 40 && lum < 0.82 && R() > 0.25) continue; // most grains from the logos, a few from the glow
-        const u = px / 300, ux = b.dir > 0 ? u : 1 - u; // grains leave as the dissolve passes them (roughly left to right)
-        all.push(960 - BANDW / 2 + u * BANDW, BANDY[bi] - BANDH / 2 + py / 42 * BANDH, d[i] / 255, d[i + 1] / 255, d[i + 2] / 255,
-          b.dis[0] + (b.dis[1] - b.dis[0]) * (0.15 + 0.7 * R()), 3 + R() * 4, (R() - 0.5) * 2, R() * 6.3); n++;
-      }
-      if (--left === 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.dust.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(all), gl.STATIC_DRAW); dustN = all.length / 9; }
-    }; im.src = b.src; });
+      const c = document.createElement('canvas'); c.width = 180; c.height = 99; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 900, 495, 0, 0, 180, 99);
+      const d = x.getImageData(0, 0, 180, 99).data; palette = [];
+      for (let i = 0; i < d.length; i += 4) { const sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); if (d[i + 3] > 200 && (sat > 70 || d[i] + d[i + 1] + d[i + 2] > 700)) palette.push([d[i] / 255, d[i + 1] / 255, d[i + 2] / 255]); }
+      if (!palette.length) palette = [[0.92, 0.96, 1]]; dust();
+    }; im.src = 'assets/op-cards.webp';
+  }
+  function dust() { // 2200 grains along the comet's flight (head() at the time it passed), in the logos' own colours
+    const R = rng(41), out = []; for (let i = 0; i < 2200; i++) {
+      const te = 5.98 + (8.35 - 5.98) * (i + R()) / 2200, h = head(te); if (!h) continue; const c = palette[Math.floor(R() * palette.length)];
+      out.push(h[0] + (R() - 0.5) * 30, h[1] + (R() - 0.5) * 30, ...c, te, 3 + R() * 4.5, (R() - 0.5) * 2, R() * 6.3);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.dust.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW); dustN = out.length / 9;
   }
   function formSeal(src) { // sample the seal image once: 2500 of its pixels, with their colours
     const im = new Image(); im.onload = () => {
@@ -244,7 +238,7 @@ void main(){
       cv = document.createElement('canvas'); cv.id = 'opening'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
       gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
       if (!gl) return (ok = false);
-      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK); P.form = prog(VS_FORM, FS_FORM); P.band = prog(VS_BAND, FS_BAND); P.dust = prog(VS_DUST, FS_FORM);
+      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK); P.form = prog(VS_FORM, FS_FORM); P.card = prog(VS_CARD, FS_CARD); P.dust = prog(VS_DUST, FS_FORM);
       buf.fx = vao(P.fx, [['a', 2]], new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       buf.strip = vao(P.strip, [['aP', 2], ['aX', 1], ['aC', 4]]);
       buf.tri = vao(P.tri, [['aP', 2], ['aC', 4]]);
@@ -252,7 +246,7 @@ void main(){
       buf.spark = vao(P.spark, [['aE', 2], ['aV', 2], ['aK', 4], ['aCol', 3]]);
       buf.form = vao(P.form, [['aT', 2], ['aS0', 2], ['aCol', 3], ['aK', 4]]);
       buf.dust = vao(P.dust, [['aS', 2], ['aCol', 3], ['aK', 4]]);
-      buf.quad = vao(P.band, [['a', 2]], new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW); loadBands();
+      buf.quad = vao(P.card, [['a', 2]], new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW); loadCards();
       const sealImg = document.querySelector('section.cover .brand img'); if (sealImg) formSeal(sealImg.currentSrc || sealImg.src);
       addEventListener('resize', () => { if (raf) size(); });
       return (ok = true);
@@ -265,7 +259,7 @@ void main(){
     const r = document.getElementById('deck').getBoundingClientRect(); st = { s: r.width / 1920, x: r.left, y: r.top };
     const h = document.querySelector('#sky .sk-hills'); // where the snow is, in stage px; offsets ignore the camera's transforms
     ground = h && h.offsetHeight ? (h.offsetTop + 0.14 * h.offsetHeight - st.y) / st.s : 862;
-    sparks();
+    sparks(); if (palette.length > 1) dust();
   }
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -335,12 +329,9 @@ void main(){
   function head(τ) {
     if (τ < 5.9 || τ > 16.6) return null;
     if (τ < 8.5) { // out of the warp, a sweep round the valley, down to the gift's first corner
-      const r1 = BANDY[0] + 104, r2 = BANDY[1] + 104; // just under each band: the comet underlines it
-      if (τ < 6.25) return cub(VP, [760, 640], [120, 560], [170, r1], in3(seg(τ, 5.9, 6.25)) * 0.35 + seg(τ, 5.9, 6.25) * 0.65);
-      if (τ < 7.05) return [lerp(170, 1750, seg(τ, 6.25, 7.05)), r1];
-      if (τ < 7.35) return cub([1750, r1], [1950, r1], [1950, r2], [1750, r2], seg(τ, 7.05, 7.35));
-      if (τ < 8.0) return [lerp(1750, 170, seg(τ, 7.35, 8.0)), r2];
-      return cub([170, r2], [-20, r2 + 160], [560, ground + 80], geo(8.5).B[0], out3(seg(τ, 8.0, 8.5)));
+      const u = ioS(seg(τ, 5.9, 8.5)) * 3, k = Math.min(2, Math.floor(u)), v = u - k, end = geo(8.5).B[0];
+      const S = [[VP, [1350, 640], [1800, 330], [1520, 150]], [[1520, 150], [1180, -10], [330, 60], [360, 330]], [[360, 330], [420, 720], [760, ground + 60], end]];
+      return cub(...S[k], v);
     }
     const g = geo(τ), B = g.B, L = g.L;
     if (τ < 9.6) { const f = seg(τ, 8.5, 9.6) * (SEQ.length - 1), i = Math.min(SEQ.length - 2, Math.floor(f)); return lp(B[SEQ[i]], B[SEQ[i + 1]], f - i); }
@@ -449,7 +440,8 @@ void main(){
     const sx = seal.c[0] + (seal.rest[0] - seal.c[0]) * sc, sy = seal.c[1] + (seal.rest[1] - seal.c[1]) * sc + ty, lk = seg(t, 1.1, 2.0);
     gl.uniform4f(u.uLock, st.x + sx * st.s, st.y + sy * st.s, (66 + 58 * out3(lk)) * st.s * sc / 2.3, (lk > 0 ? Math.sin(Math.PI * Math.min(1, lk * 1.25)) : 0) * (1 - seg(t, 2.4, 2.8)));
     const on = out3(seg(t, 2.6, 3.0)), flare = in3(seg(t, 3.0, 3.5));
-    gl.uniform4f(u.uSpark, st.x + VP[0] * st.s, st.y + VP[1] * st.s, t < 3.75 ? on : 0, flare);
+    const comet = t < 3.75 ? 0 : (1 - seg(t, 5.95, 6.3)) * 0.95; // the meteor at the warp's centre, which flies out as the line
+    gl.uniform4f(u.uSpark, st.x + VP[0] * st.s, st.y + VP[1] * st.s, t < 3.75 ? on : comet, t < 3.75 ? flare : 0.2 + 0.05 * Math.sin(t * 9));
     const wa = t < 3.3 ? 0 : seg(t, 3.3, 3.55), D = 5.5 * ioS(seg(t, 3.3, 6.2)), sp = (D - 5.5 * ioS(seg(t - 0.02, 3.3, 6.2))) / 0.02;
     gl.uniform3f(u.uWarp, t < 6.5 ? wa : 0, D, sp);
     gl.uniform1f(u.uIris, t < 5.45 ? 0 : 20 + 2400 * io3(seg(t, 5.45, 6.45)));
@@ -464,6 +456,21 @@ void main(){
     gl.uniform2f(u.uShockA, open && r1 < 1 ? 1 - r1 : 0, open && r2 < 1 ? 0.6 * (1 - r2) : 0);
     gl.uniform1f(u.uFlash, !open ? 0 : t < 13.04 ? seg(t, 13, 13.04) * 0.6 : 0.6 * Math.exp(-(t - 13.04) * 6.5));
     gl.bindVertexArray(buf.fx.v); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // ---- the partners, then the sponsors, float out of the warp around the comet, hover, and rush past
+    if (cardTex && t > 3.45 && t < 6.5) {
+      const cp = P.card; gl.useProgram(cp.p); gl.uniform2f(cp.u.uRes, W, H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, cardTex); gl.uniform1i(cp.u.uTex, 0);
+      gl.bindVertexArray(buf.quad.v); const V = [st.x + VP[0] * st.s, st.y + VP[1] * st.s];
+      for (const [k, a0, b0] of TITLES) { const al = seg(t, a0, a0 + 0.25) * (1 - seg(t, b0 - 0.3, b0)); if (al <= 0) continue;
+        const sc = 1.0 + 0.06 * seg(t, a0, b0); gl.uniform4f(cp.u.uUV, 0, (495 + 40 * k) / 575, 1, 40 / 575); gl.uniform1f(cp.u.uRot, 0);
+        for (const [dx, dy, tint, aa] of [[0, 4, 0.05, 0.75], [0, 0, 1, 1]]) { // a dark shadow under the white, so it reads on the warp's light
+          gl.uniform4f(cp.u.uRect, V[0] + dx * st.s, V[1] + (232 + dy) * st.s, 900 * sc * st.s, 40 * sc * st.s); gl.uniform3f(cp.u.uTint, tint, tint, tint * 1.6); gl.uniform1f(cp.u.uA, al * aa); gl.drawArrays(gl.TRIANGLES, 0, 6); } }
+      gl.uniform3f(cp.u.uTint, 1, 1, 1);
+      for (const [cell, deg, ti] of CARDS) { const q = seg(t, ti, ti + 1.05); if (q <= 0 || q >= 1) continue;
+        const grow = out3(seg(q, 0, 0.5)), pass = in3(seg(q, 0.62, 1)), r = (20 + 340 * grow + 1150 * pass) * st.s, sc = (0.12 + 1.13 * grow) * (1 + 2.3 * pass), an = deg * Math.PI / 180;
+        gl.uniform4f(cp.u.uRect, V[0] + Math.cos(an) * r * 1.55, V[1] + Math.sin(an) * r * 0.86, 300 * sc * st.s, 165 * sc * st.s);
+        gl.uniform4f(cp.u.uUV, (cell % 3) * 300 / 900, Math.floor(cell / 3) * 165 / 575, 300 / 900, 165 / 575); gl.uniform1f(cp.u.uRot, 0.05 * Math.sin(cell * 1.7) * (1 - grow * 0.6));
+        gl.uniform1f(cp.u.uA, seg(q, 0, 0.12) * (1 - seg(q, 0.8, 1))); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+    }
 
     // ---- the gift: drawn in light, filled, wrapped by the line, strained, opened
     const glow = [], tris = [], solid = [];
@@ -506,19 +513,7 @@ void main(){
     draw(P.strip, buf.strip, solid, 7, 1);
     gl.blendFunc(gl.ONE, gl.ONE); draw(P.strip, buf.strip, glow, 7, 0);
     draw(P.dot, buf.dot, dots, 7, 0, gl.POINTS);
-    // the partners and the sponsors: lit by the comet as it passes, then given to the gift as dust
-    if (t > 6.1 && t < 8.75) for (const [bi, b] of bands.entries()) {
-      if (!b.tex) continue;
-      const hx = t < b.rev[1] ? (head(Math.max(t, b.rev[0])) || [0])[0] : (b.dir > 0 ? 1e4 : -1e4);
-      const rev = clamp(b.dir > 0 ? (hx - (960 - BANDW / 2)) / BANDW : ((960 + BANDW / 2) - hx) / BANDW), dis = seg(t, b.dis[0], b.dis[1]);
-      if (rev <= 0) continue;
-      const [x0, y0] = scr(960 - BANDW / 2, BANDY[bi] - BANDH / 2), [x1, y1] = scr(960 + BANDW / 2, BANDY[bi] + BANDH / 2);
-      const bp = P.band; gl.useProgram(bp.p); gl.uniform2f(bp.u.uRes, W, H); gl.uniform4f(bp.u.uRect, x0, y0, x1 - x0, y1 - y0);
-      gl.uniform1f(bp.u.uRev, rev); gl.uniform1f(bp.u.uDir, b.dir); gl.uniform1f(bp.u.uDis, dis); gl.uniform1f(bp.u.uA, 0.95);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.uniform1i(bp.u.uTex, 0);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(buf.quad.v); gl.drawArrays(gl.TRIANGLES, 0, 6);
-    }
-    if (t > 7.9 && t < 9.8 && dustN) {
+    if (t > 5.95 && t < 9.6 && dustN) {
       gl.blendFunc(gl.ONE, gl.ONE); const dp = P.dust; gl.useProgram(dp.p); gl.uniform2f(dp.u.uRes, W, H); gl.uniform2f(dp.u.uO, st.x, st.y);
       gl.uniform2f(dp.u.uG, 960, ground - BH * 0.55); gl.uniform4f(dp.u.uCam, cam.fx, cam.fy, cam.z, 0); gl.uniform1f(dp.u.uT, t); gl.uniform1f(dp.u.uS, st.s); gl.uniform1f(dp.u.uDpr, dpr);
       gl.bindVertexArray(buf.dust.v); gl.drawArrays(gl.POINTS, 0, dustN);
