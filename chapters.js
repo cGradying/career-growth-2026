@@ -14,7 +14,7 @@ const Chapter = (() => {
     finale: { n: 8, name: 'Finale', line: 'Members, gifts and thank-yous' },
   };
   // the beats, in ms from the start (chapters.css carries the same numbers as animation delays)
-  const AT = { swap: 1900, burst: 2650, slide: 4800, end: 5500 };
+  const AT = { swap: 1900, burst: 2250, slide: 4800, end: 5500 };
   const deck = document.getElementById('deck'), root = document.documentElement;
   const BOW = '<svg viewBox="0 0 512 260" aria-hidden="true"><g fill="none" stroke-linecap="round">'
     + '<path d="M256 150C226 90 170 60 140 80c-34 24 10 70 116 70" stroke="url(#chb)" stroke-width="30"/>'
@@ -22,9 +22,20 @@ const Chapter = (() => {
     + '<path d="M256 150c-14 30-40 60-70 80M256 150c14 30 40 60 70 80" stroke="url(#chb)" stroke-width="26"/></g>'
     + '<circle cx="256" cy="150" r="26" fill="url(#chb)"/>'
     + '<defs><linearGradient id="chb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2C4FF"/><stop offset=".45" stop-color="#CE5FF7"/><stop offset="1" stop-color="#7B2CBF"/></linearGradient></defs></svg>';
+  // the gift that opens each chapter: the cover's box, drawn the same way (make_slides.py GIFT)
+  const GIFT = '<svg class="gift-svg" viewBox="0 0 512 512" aria-hidden="true">'
+    + '<g class="g-base"><rect x="8" y="150" width="496" height="354" rx="14" fill="#F3F2F9"/><rect x="8" y="150" width="496" height="40" fill="#E2DAF2"/><rect x="230" y="150" width="52" height="354" fill="#CE5FF7"/></g>'
+    + '<g class="g-lid"><rect x="0" y="96" width="512" height="70" rx="12" fill="#FBFAFF"/><rect x="226" y="96" width="60" height="70" fill="#CE5FF7"/></g>'
+    + '<g class="g-bow" fill="none" stroke="#CE5FF7" stroke-width="22" stroke-linecap="round"><path d="M256 100C226 40 170 10 140 30c-34 24 10 70 116 70"/><path d="M256 100c30-60 86-90 116-70 34 24-10 70-116 70"/><path d="M256 100c-14 30-40 60-70 80M256 100c14 30 40 60 70 80"/></g></svg>';
+  const COLS = ['#C77DFF', '#E0AAFF', '#FFC857', '#FFE39A', '#38E6FF', '#F4ECFF', '#FF99FF'];
+  const CONF = Array.from({ length: 26 }, (_, k) => {
+    const a = (-170 + (k * 137.5) % 160) * Math.PI / 180, d = 340 + (k * 97) % 520;
+    return `<i class="${k % 4 ? 's' : 'd'}" style="--x:${Math.round(Math.cos(a) * d * 1.3)}px;--y:${Math.round(Math.sin(a) * d)}px;--f:${640 + (k * 53) % 300}px;--r:${(k % 2 ? 1 : -1) * (400 + (k * 71) % 800)}deg;--c:${COLS[k % COLS.length]};--t:${(2.3 + (k % 5) * 0.2).toFixed(1)}s;--dl:${((k % 7) * 0.02).toFixed(2)}s"></i>`;
+  }).join('');
   const el = document.createElement('div');
   el.id = 'chapter'; el.hidden = true; el.setAttribute('aria-live', 'polite');
-  el.innerHTML = '<i class="ch-veil"></i><i class="ch-rib h"></i><i class="ch-rib v"></i><div class="ch-bow">' + BOW + '</div><i class="ch-flash"></i>'
+  el.innerHTML = '<i class="ch-veil"></i><i class="ch-rib h"></i><i class="ch-rib v"></i><div class="ch-bow">' + BOW + '</div>'
+    + '<div class="ch-gift"><i class="ch-beam"></i>' + GIFT + '<i class="ch-shock"></i></div><div class="confetti ch-conf">' + CONF + '</div><i class="ch-flash"></i>'
     + '<div class="ch-card"><div class="ch-medal"><i class="ch-halo"></i><i class="ch-art"></i><i class="ch-ring"></i><i class="ch-ticks"></i><i class="ch-sheen"></i></div>'
     + '<div class="ch-text"><p class="ch-num"></p><h2 class="ch-name"></h2><p class="ch-line"></p><p class="ch-time"></p></div></div>';
   deck.append(el);
@@ -81,9 +92,11 @@ const Chapter = (() => {
       root.dataset.mood = section.dataset.mood || root.dataset.mood;
       requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('ch-cut')));
     });
+    [1850, 1950, 2050, 2150].forEach((t, k) => later(t, () => tone(170 + k * 40, 0.08, 0.035, 'triangle'))); // the box rattles
     later(AT.burst, () => {
-      const r = $('.ch-name').getBoundingClientRect();
-      if (typeof Sky !== 'undefined') Sky.burst(r.left + r.width / 2, r.top + r.height / 2, 100, 'gold');
+      const r = $('.ch-gift').getBoundingClientRect();
+      if (typeof Sky !== 'undefined') Sky.burst(r.left + r.width / 2, r.top + r.height * 0.4, 120, 'gold');
+      tone(98, 0.5, 0.08, 'sine');
       [659, 880, 1047, 1319].forEach((hz, k) => later(k * 90, () => tone(hz, 0.45, 0.04, 'sine')));
     });
     later(AT.slide, () => { const go = pending; pending = null; deck.classList.remove('ch-hide'); if (go) go(); });
