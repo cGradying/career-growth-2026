@@ -16,6 +16,7 @@
   const PREVIEW = qs.has('preview'); // the admin's muted mirror
   const STATIC_SLIDE = PREVIEW && qs.has('slide') ? parseInt(qs.get('slide'), 10) : null;
   if (PREVIEW) document.documentElement.classList.add('preview');
+  let introTo = -1;
   const PROGRAM = PREVIEW && STATIC_SLIDE === null; // the admin's big preview: it plays the chapter intros too, so it can be screen-shared
   let i = 0, seq = slides.map((_, n) => n), rot = 0, scale = 1, ready = false, editing = false, editKey = null, onTurn = () => {};
   let live = null, report = () => {}, apply = () => {}, prog = null, cur = null;
@@ -65,8 +66,11 @@
     };
     // stepping forward into a new part of the day plays that chapter's intro (chapters.js); it calls turn() mid-way
     if (ready && !revealAll && !PREVIEW && !editing && n > i && !calm.matches && !black.classList.contains('on')
-      && !document.hidden // a hidden deck lands on the slide; its timed intro would only play late and half-done
-      && typeof Chapter !== 'undefined' && slides[n].dataset.chapter !== slides[i].dataset.chapter) { live?.send({ t: 'chapter', n }); return Chapter.enter(slides[n], turn); }
+      && typeof Chapter !== 'undefined' && slides[n].dataset.chapter !== slides[i].dataset.chapter) {
+      live?.send({ t: 'chapter', n }); // the admin's big preview plays it too, even when this window is covered by the admin
+      // a hidden deck lands on the slide at once; its timed intro would only play late and half-done
+      if (!document.hidden) return Chapter.enter(slides[n], turn);
+    }
     // the old slide dissolves into the sky and the new one condenses out of it; openers bloom
     if (!ready || PREVIEW || calm.matches || black.classList.contains('on') || !document.startViewTransition) return turn();
     const root = document.documentElement, s = slides[n];
@@ -547,6 +551,7 @@
     const mirror = m => {
       if (STATIC_SLIDE !== null && Number.isInteger(STATIC_SLIDE)) return;
       if (!Number.isInteger(m.i) || m.i < 0 || m.i >= slides.length || m.id === me) return;
+      if (m.i === introTo && intro()) return; // the deck is already there; this preview's intro lands on it by itself
       if (m.i !== i) show(m.i);
       const groups = new Map(); frags(i).forEach((x, k) => { const key = idx(x) === Infinity ? `u${k}` : idx(x); (groups.get(key) ?? groups.set(key, []).get(key)).push(x); });
       [...groups.values()].forEach((g, k) => g.forEach(x => x.classList.toggle('visible', k < (Number.isInteger(m.f) ? m.f : 0))));
@@ -563,8 +568,9 @@
         if (m.t === 'state') apply(Live.clean(m.s, prog));
         else if (m.t === 'pos') mirror(m);
         // the deck started a chapter intro: the big preview plays the same one (the gift box) and lands with it
-        else if (m.t === 'chapter' && PROGRAM && !calm.matches && typeof Chapter !== 'undefined' && slides[m.n] && m.n !== i && !intro())
-          Chapter.enter(slides[m.n], () => show(m.n, false, true));
+        else if (m.t === 'chapter' && PROGRAM && !calm.matches && typeof Chapter !== 'undefined' && slides[m.n] && m.n !== i && !intro()) {
+          introTo = m.n; Chapter.enter(slides[m.n], () => { introTo = -1; show(m.n, false, true); });
+        }
         return;
       }
       if (m.t === 'state') apply(Live.clean(m.s, prog));
