@@ -402,6 +402,9 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .cv-star::before { content: ''; position: absolute; left: 50%; top: 50%; width: 520px; height: 8px; margin-top: -4px; border-radius: 4px;
   transform-origin: 0 50%; rotate: -52deg; background: linear-gradient(90deg, rgba(234, 246, 255, 0.9), rgba(66, 177, 255, 0.3) 45%, transparent); }
 .cover .gift { visibility: hidden; }
+/* the rendered reel (reel/films/cover-open): plays over the stage while the finished cover waits underneath */
+.cv-reel { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; z-index: 6; opacity: 0; pointer-events: none; background: #000; }
+.cv-reel.on { opacity: 1; } .cv-reel.off { opacity: 0; transition: opacity 0.6s ease; }
 .cover:has(.unwrap.visible) .gift { visibility: visible; }
 .cv-glint { opacity: 0; }
 .cover.still :is(.gift, .cv-fx) { display: none; }

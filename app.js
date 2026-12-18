@@ -128,10 +128,28 @@
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + secs);
   }
 
+  // a covered window may pause the reel: when it shows again, catch up to where the room's clock says it is
+  document.addEventListener('visibilitychange', () => {
+    const v = document.querySelector('.cv-reel.on'); if (document.hidden || !v) return;
+    const el = (Date.now() - reelAt) / 1000;
+    if (el >= v.duration - 0.05) reelDone(v); else if (Math.abs(v.currentTime - el) > 0.3) { v.currentTime = el; v.play().catch(() => reelDone(v)); }
+  });
   // ---------- the cover's 15-second opening (deck.css, cv-*): pure CSS on two classes, so a covered window keeps time ----------
   // cv-pre: the cover waits, the sky's planes lifted (looking up). cv-play: the click tilts the camera down and the gift opens.
+  // With the rendered reel loaded, the click plays it over the stage and the cover underneath jumps to its finished
+  // state, so the reel's last frame hands over to the live cover; without it (offline, not loaded) the CSS opening plays.
+  let reelAt = 0;
+  const reelDone = v => { v.classList.remove('on'); v.classList.add('off'); };
   function coverCam(play) {
-    const c = slides[i].matches('.cover') && !slides[i].classList.contains('still'), root = document.documentElement;
+    document.querySelectorAll('.cv-reel.on').forEach(v => { if (!v.closest('section').classList.contains('on') || !play) { v.pause(); v.classList.remove('on', 'off'); } });
+    const sec = slides[i], c = sec.matches('.cover') && !sec.classList.contains('still'), root = document.documentElement;
+    const reel = sec.querySelector('.cv-reel');
+    if (c && play && reel && !calm.matches && reel.readyState >= 3) {
+      sec.classList.add('still'); root.classList.remove('cv-pre', 'cv-play');
+      reel.onended = () => reelDone(reel); reel.currentTime = 0; reel.classList.remove('off'); reel.classList.add('on'); reelAt = Date.now();
+      reel.play().catch(() => reelDone(reel));
+      return;
+    }
     root.classList.toggle('cv-play', c && play);
     root.classList.toggle('cv-pre', c && !play);
   }
@@ -552,7 +570,10 @@
       if (m.i !== i) show(m.i);
       const groups = new Map(); frags(i).forEach((x, k) => { const key = idx(x) === Infinity ? `u${k}` : idx(x); (groups.get(key) ?? groups.set(key, []).get(key)).push(x); });
       [...groups.values()].forEach((g, k) => g.forEach(x => x.classList.toggle('visible', k < (Number.isInteger(m.f) ? m.f : 0))));
-      if (slides[i].matches('.cover')) { const open = !!slides[i].querySelector('.unwrap.visible'); if (open !== document.documentElement.classList.contains('cv-play')) coverCam(open); }
+      if (slides[i].matches('.cover')) { // follow the unwrap once: playing means the CSS opening or the reel (which leaves the cover .still)
+        const open = !!slides[i].querySelector('.unwrap.visible'), playing = document.documentElement.classList.contains('cv-play') || slides[i].classList.contains('still');
+        if (open !== playing) { if (!open) slides[i].classList.remove('still'); coverCam(open); }
+      }
       document.body.classList.toggle('editing', m.ed === true);
     };
     const playCue = sound => {
