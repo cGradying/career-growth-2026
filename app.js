@@ -14,6 +14,7 @@
   if (PREVIEW) document.documentElement.classList.add('preview');
   let i = 0, seq = slides.map((_, n) => n), rot = 0, scale = 1, ready = false, editing = false, editKey = null, onTurn = () => {};
   let live = null, report = () => {}, apply = () => {}, prog = null, cur = null;
+  let fitTitles = () => {};
 
   const fit = () => {
     const [w, h] = rot % 180 ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
@@ -44,6 +45,7 @@
       frags(i).forEach(f => { f.classList.toggle('visible', revealAll); if (!revealAll) delete f.dataset.end; });
       slides[i].classList.add('on');
       fitSide(slides[i]);
+      fitTitles(slides[i]);
       document.documentElement.dataset.mood = (cur?.sky?.mood && cur.sky.mood !== 'auto') ? cur.sky.mood : (slides[i].dataset.mood || 'mid');
       document.documentElement.dataset.scene = (cur?.sky?.scene && cur.sky.scene !== 'auto') ? cur.sky.scene : (slides[i].dataset.scene || 'parol');
       slides[i].querySelectorAll('img').forEach(im => { im.loading = 'eager'; });
@@ -411,8 +413,36 @@
       return tg.closest('.card, .portrait, .qr-frame, .wheel, .logos, .glass, .gift, .orb, .pile, .dots, .rules, .disp, .mark, .alf')
         ?? tg.closest('img, svg, p, h1, h2, h3, li');
     };
+    // display titles (.disp) are one span per letter: a text edit rebuilds the letters (a new line per \n) and shrinks to fit
+    const keepDisp = el => { if (!base.has(el)) base.set(el, { nodes: [...el.childNodes].map(n => n.cloneNode(true)), label: el.getAttribute('aria-label'), fs: el.style.fontSize }); };
+    const fitDisp = el => {
+      const b = base.get(el); if (!b || !el.offsetWidth) return;
+      el.style.fontSize = b.fs; const max = el.parentElement.clientWidth;
+      if (el.scrollWidth > max + 2) el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * max / el.scrollWidth) + 'px';
+    };
+    const setDisp = (el, text) => {
+      keepDisp(el); let n = 0;
+      const wrap = document.createElement('span'); wrap.setAttribute('aria-hidden', 'true');
+      text.split('\n').forEach((line, li) => {
+        if (li) wrap.append(document.createElement('br'));
+        line.split(/\s+/).filter(Boolean).forEach((w, wi) => {
+          if (wi) { const sp = document.createElement('span'); sp.className = 'sp'; sp.textContent = ' '; wrap.append(sp); }
+          const ws = document.createElement('span'); ws.className = 'w';
+          for (const ch of w) { const l = document.createElement('span'); l.className = 'l'; l.style.setProperty('--i', n++); l.textContent = ch; ws.append(l); }
+          wrap.append(ws);
+        });
+      });
+      el.replaceChildren(wrap); el.setAttribute('aria-label', text.replace(/\s+/g, ' ').trim()); el.dataset.ed = '';
+      fitDisp(el);
+    };
+    const restore = el => {
+      const b = base.get(el); if (b === undefined) return;
+      if (el.matches('.disp')) { el.replaceChildren(...b.nodes.map(n => n.cloneNode(true))); el.setAttribute('aria-label', b.label); el.style.fontSize = b.fs; delete el.dataset.ed; }
+      else el.textContent = b;
+    };
+    fitTitles = sec => sec.querySelectorAll('.disp[data-ed]').forEach(fitDisp);
     function layout(s) {
-      for (const el of touched) { el.style.translate = ''; el.style.scale = ''; el.classList.remove('ed-hide'); if (base.has(el)) el.textContent = base.get(el); }
+      for (const el of touched) { el.style.translate = ''; el.style.scale = ''; el.classList.remove('ed-hide'); restore(el); }
       touched.clear();
       for (const [k, v] of Object.entries(s.layout)) {
         const el = byKey(k); if (!el) continue;
@@ -420,7 +450,10 @@
         if (v.x || v.y) el.style.translate = `${v.x}px ${v.y}px`;
         if (v.k !== 1) el.style.scale = v.k;
         if (v.hide) el.classList.add('ed-hide');
-        if (typeof v.text === 'string' && leaf(el)) { if (!base.has(el)) base.set(el, el.textContent); el.textContent = v.text; }
+        if (typeof v.text === 'string' && v.text.trim()) {
+          if (el.matches('.disp')) setDisp(el, v.text);
+          else if (leaf(el)) { if (!base.has(el)) base.set(el, el.textContent); el.textContent = v.text; }
+        }
       }
     }
     const save = (nxt, push = true) => { if (push) { undo.push(cur.layout); if (undo.length > 60) undo.shift(); } apply(live.save(nxt)); };
