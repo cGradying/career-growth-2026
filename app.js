@@ -74,7 +74,8 @@
       if (!document.hidden) { if (typeof Opening !== 'undefined') Opening.stop(); return Chapter.enter(slides[n], turn); }
     }
     // the old slide dissolves into the sky and the new one condenses out of it; openers bloom
-    if (!ready || PREVIEW || calm.matches || black.classList.contains('on') || !document.startViewTransition) return turn();
+    // the cover's opening is its own transition: no snapshot dissolve on top of its first frames
+    if (!ready || PREVIEW || calm.matches || black.classList.contains('on') || !document.startViewTransition || (slides[n].matches('.cover') && n > i)) return turn();
     const root = document.documentElement, s = slides[n];
     root.dataset.dir = n > i ? 'fwd' : 'back';
     root.dataset.vt = s.matches('.cover, .soon, .close') ? 'bloom' : s.dataset.transition === 'none' ? 'none' : 'fade';

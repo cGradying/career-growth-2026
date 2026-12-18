@@ -15,7 +15,7 @@ window.Opening = (() => {
   const ICE = [0.92, 0.965, 1], BLUE = [0.26, 0.69, 1], CYAN = [0.22, 0.9, 1], LILAC = [0.78, 0.49, 1], BOW = [0.81, 0.37, 0.97];
 
   let cv, gl, P = {}, buf = {}, ok = null, raf = 0, t0 = 0, sec = null, W = 0, H = 0, dpr = 1;
-  let st = { s: 1, x: 0, y: 0 }, ground = 862, sky = null, seal = { rest: [690, 86], c: [960, 86] };
+  let st = { s: 1, x: 0, y: 0 }, ground = 862, sky = null, seal = { rest: [690, 86], c: [960, 86] }, sealPx = 72;
 
   // ---------- shaders ----------
   const VS_FULL = `#version 300 es
@@ -135,6 +135,34 @@ void main(){
 precision highp float; in vec3 vC; in float vA; out vec4 o;
 void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3.5) * (1. - smoothstep(.8, 1., d)); o = vec4(vC * vA * f, 0.); }`;
 
+  // the seal, formed: particles lift off the grid floor, swirl in, and settle on the seal's own pixels (and colours)
+  const VS_FORM = `#version 300 es
+in vec2 aT; in vec2 aS0; in vec3 aCol; in vec4 aK;   // aT: target in seal units (-.5..+.5), aS0: start (stage px), aK: delay, size, swirl, phase
+uniform vec2 uRes, uO; uniform vec3 uSeal; uniform float uT, uS, uDpr; out vec3 vC; out float vA;
+float io3(float p){ return p < .5 ? 4. * p * p * p : 1. - pow(-2. * p + 2., 3.) / 2.; }
+void main(){
+  float h = io3(clamp((uT - aK.x) / 1.05, 0., 1.)), a = (1. - h) * 3.2 * aK.z + uT * 1.7, r = (1. - h) * (1. - h) * 140.;
+  vec2 tgt = uSeal.xy + aT * uSeal.z, s = mix(aS0, tgt, h) + vec2(cos(a), sin(a) * .55) * r;
+  vec2 X = uO + s * uS;
+  vA = smoothstep(aK.x - .25, aK.x + .05, uT) * (1. - smoothstep(1.2, 1.55, uT)) * (.75 + .25 * sin(uT * 15. + aK.w));
+  vC = mix(vec3(.85, .93, 1.), aCol, h);
+  gl_PointSize = max(1., aK.y * uS * (1. + (1. - h) * 1.4) * uDpr);
+  gl_Position = vec4(X.x / uRes.x * 2. - 1., 1. - X.y / uRes.y * 2., 0., 1.);
+}`;
+  const FS_FORM = `#version 300 es
+precision highp float; in vec3 vC; in float vA; out vec4 o;
+void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3.) * (1. - smoothstep(.8, 1., d)); o = vec4(vC * vA * f, 0.); }`;
+  let formN = 0;
+  function formSeal(src) { // sample the seal image once: 2500 of its pixels, with their colours
+    const im = new Image(); im.onload = () => {
+      const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, S, S);
+      const d = x.getImageData(0, 0, S, S).data, R = rng(19), out = []; let n = 0;
+      for (let k = 0; k < 60000 && n < 2500; k++) { const px = Math.floor(R() * S), py = Math.floor(R() * S), i = (py * S + px) * 4; if (d[i + 3] < 150) continue;
+        const ang = R() * Math.PI * 2;
+        out.push(px / S - 0.5, py / S - 0.5, VP[0] + Math.cos(ang) * (300 + R() * 700), VP[1] + 40 + R() * 520, d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, 0.15 + R() * 0.3, 2 + R() * 2.6, (R() - 0.5) * 2, R() * 6.3); n++; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf.form.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.STATIC_DRAW); formN = n;
+    }; im.src = src;
+  }
   function prog(vs, fs) {
     const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
@@ -156,12 +184,14 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       cv = document.createElement('canvas'); cv.id = 'opening'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
       gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
       if (!gl) return (ok = false);
-      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK);
+      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK); P.form = prog(VS_FORM, FS_FORM);
       buf.fx = vao(P.fx, [['a', 2]], new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       buf.strip = vao(P.strip, [['aP', 2], ['aX', 1], ['aC', 4]]);
       buf.tri = vao(P.tri, [['aP', 2], ['aC', 4]]);
       buf.dot = vao(P.dot, [['aP', 2], ['aS', 1], ['aC', 4]]);
       buf.spark = vao(P.spark, [['aE', 2], ['aV', 2], ['aK', 4], ['aCol', 3]]);
+      buf.form = vao(P.form, [['aT', 2], ['aS0', 2], ['aCol', 3], ['aK', 4]]);
+      const sealImg = document.querySelector('section.cover .brand img'); if (sealImg) formSeal(sealImg.currentSrc || sealImg.src);
       addEventListener('resize', () => { if (raf) size(); });
       return (ok = true);
     } catch (e) { console.warn('opening: no WebGL2, the cover shows its title', e); return (ok = false); }
@@ -292,9 +322,9 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     if (pts.length < 2 || a <= 0) return;
     const nrm = i => { const p = pts[Math.max(0, i - 1)], q = pts[Math.min(pts.length - 1, i + 1)]; const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
     for (let i = 0; i < pts.length - 1; i++) {
-      const n0 = nrm(i), n1 = nrm(i + 1), p0 = pts[i], p1 = pts[i + 1], w0 = half * (p0[2] ?? 1), w1 = half * (p1[2] ?? 1);
+      const n0 = nrm(i), n1 = nrm(i + 1), p0 = pts[i], p1 = pts[i + 1], w0 = half * (p0[2] ?? 1), w1 = half * (p1[2] ?? 1), a0 = a * (p0[3] ?? 1), a1 = a * (p1[3] ?? 1);
       const A0 = [p0[0] + n0[0] * w0, p0[1] + n0[1] * w0], B0 = [p0[0] - n0[0] * w0, p0[1] - n0[1] * w0], A1 = [p1[0] + n1[0] * w1, p1[1] + n1[1] * w1], B1 = [p1[0] - n1[0] * w1, p1[1] - n1[1] * w1];
-      for (const [p, x] of [[A0, 1], [B0, -1], [A1, 1], [A1, 1], [B0, -1], [B1, -1]]) out.push(p[0], p[1], x, col[0], col[1], col[2], a);
+      for (const [p, x, al] of [[A0, 1, a0], [B0, -1, a0], [A1, 1, a1], [A1, 1, a1], [B0, -1, a0], [B1, -1, a1]]) out.push(p[0], p[1], x, col[0], col[1], col[2], al);
     }
   }
   function draw(pr, b, data, n, mode, prim = gl.TRIANGLES) {
@@ -347,13 +377,13 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uT, t); gl.uniform1f(u.uS, st.s); gl.uniform2f(u.uO, st.x, st.y); gl.uniform2f(u.uVP, ...VP);
     gl.uniform1f(u.uVeil, 0);
     // the grid: drifting, then rushing as the logos leave, its cross lines melting into streaks
-    const travel = 260 * t + 26000 * in3(seg(t, 2.2, 3.7)), speed = 2.2 * in3(seg(t, 2.2, 3.5));
+    const travel = 260 * t + 26000 * in3(seg(t, 2.5, 3.75)), speed = 2.2 * in3(seg(t, 2.5, 3.55));
     gl.uniform4f(u.uGrid, out3(seg(t, 0.1, 1.4)) * (1 - seg(t, 3.35, 3.7)), travel, speed, 0);
     // the seal's ring follows the lockup (deck.css op-lock: held, then up to the header from 2.31 s)
-    const lp2 = io3(seg(t, 2.31, 3.3)), sc = lerp(2.3, 1, lp2), ty = 434 * (1 - lp2);
-    const sx = seal.c[0] + (seal.rest[0] - seal.c[0]) * sc, sy = seal.c[1] + (seal.rest[1] - seal.c[1]) * sc + ty, lk = seg(t, 0.35, 1.35);
-    gl.uniform4f(u.uLock, st.x + sx * st.s, st.y + sy * st.s, (66 + 58 * out3(lk)) * st.s * sc / 2.3, (lk > 0 ? Math.sin(Math.PI * Math.min(1, lk * 1.25)) : 0) * (1 - seg(t, 2.0, 2.5)));
-    const on = out3(seg(t, 2.4, 2.9)), flare = in3(seg(t, 2.9, 3.5));
+    const lp2 = io3(seg(t, 2.59, 3.5)), sc = lerp(2.3, 1, lp2), ty = 434 * (1 - lp2);
+    const sx = seal.c[0] + (seal.rest[0] - seal.c[0]) * sc, sy = seal.c[1] + (seal.rest[1] - seal.c[1]) * sc + ty, lk = seg(t, 1.1, 2.0);
+    gl.uniform4f(u.uLock, st.x + sx * st.s, st.y + sy * st.s, (66 + 58 * out3(lk)) * st.s * sc / 2.3, (lk > 0 ? Math.sin(Math.PI * Math.min(1, lk * 1.25)) : 0) * (1 - seg(t, 2.4, 2.8)));
+    const on = out3(seg(t, 2.6, 3.0)), flare = in3(seg(t, 3.0, 3.5));
     gl.uniform4f(u.uSpark, st.x + VP[0] * st.s, st.y + VP[1] * st.s, t < 3.75 ? on : 0, flare);
     const wa = t < 3.3 ? 0 : seg(t, 3.3, 3.55), D = 5.5 * ioS(seg(t, 3.3, 6.2)), sp = (D - 5.5 * ioS(seg(t - 0.02, 3.3, 6.2))) / 0.02;
     gl.uniform3f(u.uWarp, t < 6.5 ? wa : 0, D, sp);
@@ -361,8 +391,8 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     gl.uniform1f(u.uWash, t < 3.3 ? 0 : 0.4 * (1 - out3(seg(t, 3.35, 4.3))));
     const leak = pulses(t), [bx0, by0] = scr(960, ground - BH - 4);
     gl.uniform4f(u.uBeam, bx0, by0, leak, 0);
-    const open = t >= 13, e = seg(t, 13, 13.12), end = 1 - io3(seg(t, 14.0, 15.4)), [ox, oy] = scr(960, ground - BH * 0.6);
-    gl.uniform4f(u.uOpen, ox, oy, open ? e : 0, end); gl.uniform1f(u.uPw, lerp(200, 60, seg(t, 13.3, 15.2)));
+    const open = t >= 13, e = seg(t, 13, 13.12), end = 1 - io3(seg(t, 13.35, 14.1)), [ox, oy] = scr(960, ground - BH * 0.6);
+    gl.uniform4f(u.uOpen, ox, oy, open ? e : 0, end); gl.uniform1f(u.uPw, lerp(200, 70, seg(t, 13.2, 14.1)));
     gl.uniform1f(u.uRays, open ? e * Math.exp(-(t - 13) * 1.3) * 0.38 : 0);
     const [gx, gy] = scr(960, ground), r1 = out3(seg(t, 13, 14.4)), r2 = out3(seg(t, 13.14, 14.6));
     gl.uniform4f(u.uShock, gx, gy, 60 + 2900 * r1, 60 + 2900 * r2);
@@ -394,18 +424,29 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     if (leak > 0.02 && !open) { const S = g.B.map(v => scr(v[0], v[1])); strip(glow, [4, 5, 6, 7, 4].map(i => S[i]), 30 * st.s, CYAN, leak); }
 
     // ---- the line itself: its last 0.42 s as a tapering comet of light
-    const lg = lineGlow(t), trail = [];
-    if (t > 5.9 && t < 16.6) for (let k = 40; k >= 0; k--) { const τ = t - 0.42 * k / 40, h = τ > 5.9 ? head(τ) : null; if (h) trail.push([...scr(h[0], h[1]), 0.15 + 0.85 * (1 - k / 40)]); }
-    if (trail.length > 1) { strip(glow, trail, 34 * st.s, LILAC, lg); strip(glow, trail.slice(-16), 18 * st.s, CYAN, lg * 0.8); }
-
-    draw(P.tri, buf.tri, tris, 6);
-    draw(P.strip, buf.strip, solid, 7, 1);
-    gl.blendFunc(gl.ONE, gl.ONE); draw(P.strip, buf.strip, glow, 7, 0);
+    const lg = lineGlow(t), trail = [], writing = seg(t, 13.6, 14.1) * (1 - seg(t, 16.3, 16.6)), tl = 0.42 + 0.33 * writing;
+    if (t > 5.9 && t < 16.6) for (let k = 48; k >= 0; k--) { const τ = t - tl * k / 48, h = τ > 5.9 ? head(τ) : null; if (h) trail.push([...scr(h[0], h[1]), 0.15 + 0.85 * (1 - k / 48)]); }
+    if (trail.length > 1) { strip(glow, trail, (34 + 26 * writing) * st.s, LILAC, lg); strip(glow, trail.slice(-18), (18 + 12 * writing) * st.s, CYAN, lg * 0.85); }
+    // light painting: what the line has written glows on for a moment under the words
+    for (const [a, b] of [[14.2, 15.0], [15.4, 16.2]]) if (t > a && t < b + 1.4) {
+      const pts = []; for (let k = 0; k <= 60; k++) { const τ = lerp(a, Math.min(t, b), k / 60), h = head(τ); pts.push([...scr(h[0], h[1]), 1, Math.exp(-(t - τ) / 0.7)]); }
+      strip(glow, pts, 22 * st.s, BLUE, 0.55 * (1 - seg(t, b + 0.6, b + 1.4)));
+    }
 
     // ---- the line's head, the sparks it sheds
     const dots = [], hh = t > 5.9 && t < 16.6 ? head(t) : null;
-    if (hh) { const [hx, hy] = scr(hh[0], hh[1]); dots.push(hx, hy, 230 * st.s, ...BLUE, 0.85 * lg, hx, hy, 64 * st.s, ...ICE, lg); }
+    if (hh) { const [hx, hy] = scr(hh[0], hh[1]); dots.push(hx, hy, (230 + 90 * writing) * st.s, ...BLUE, 0.85 * lg, hx, hy, (64 + 30 * writing) * st.s, ...ICE, lg);
+      if (writing > 0) strip(glow, [[hx - 170 * st.s, hy], [hx, hy], [hx + 170 * st.s, hy]], 6 * st.s, ICE, 0.7 * writing * lg); } // the tip flares
+    draw(P.tri, buf.tri, tris, 6);
+    draw(P.strip, buf.strip, solid, 7, 1);
+    gl.blendFunc(gl.ONE, gl.ONE); draw(P.strip, buf.strip, glow, 7, 0);
     draw(P.dot, buf.dot, dots, 7, 0, gl.POINTS);
+    // the seal, formed out of particles off the grid (0.1-1.55 s); the deck's own seal fades in where they land
+    if (t < 1.6 && formN) {
+      const fp = P.form; gl.useProgram(fp.p); gl.uniform2f(fp.u.uRes, W, H); gl.uniform2f(fp.u.uO, st.x, st.y);
+      gl.uniform3f(fp.u.uSeal, sx, sy, sealPx * sc); gl.uniform1f(fp.u.uT, t); gl.uniform1f(fp.u.uS, st.s); gl.uniform1f(fp.u.uDpr, dpr);
+      gl.bindVertexArray(buf.form.v); gl.drawArrays(gl.POINTS, 0, formN);
+    }
     if (t > 5.9 && buf.sparkN) {
       const sp2 = P.spark; gl.useProgram(sp2.p); gl.uniform2f(sp2.u.uRes, W, H); gl.uniform2f(sp2.u.uO, st.x, st.y);
       gl.uniform4f(sp2.u.uCam, cam.fx, cam.fy, cam.z, cam.sx); gl.uniform1f(sp2.u.uT, t); gl.uniform1f(sp2.u.uS, st.s); gl.uniform1f(sp2.u.uDpr, dpr);
@@ -427,7 +468,7 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     // where the seal rests in the header, before the lockup moves it (stage px): its ring is computed from this, no reads per frame
     const im = sec.querySelector('.brand img'), br = sec.querySelector('.brand');
     if (im && br) { const r = im.getBoundingClientRect(), b = br.getBoundingClientRect();
-      seal = { rest: [(r.left + r.width / 2 - st.x) / st.s, (r.top + r.height / 2 - st.y) / st.s], c: [(b.left + b.width / 2 - st.x) / st.s, (b.top + b.height / 2 - st.y) / st.s] }; }
+      seal = { rest: [(r.left + r.width / 2 - st.x) / st.s, (r.top + r.height / 2 - st.y) / st.s], c: [(b.left + b.width / 2 - st.x) / st.s, (b.top + b.height / 2 - st.y) / st.s] }; sealPx = r.height / st.s; }
     sec.classList.remove('op'); void sec.offsetWidth; sec.classList.add('op'); document.documentElement.classList.add('op-run');
     cv.style.display = 'block'; t0 = performance.now(); tick();
   }
@@ -444,7 +485,8 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     const ms = performance.now() - t0; sec.getAnimations({ subtree: true }).forEach(a => { a.currentTime = ms; });
   });
   // compile every shader and fill the buffers while the page is idle, so the first frame of the opening costs nothing
-  const warm = () => { if (raf || !init()) return; size(); frame(13.5, true); frame(15.2, true); gl.finish(); gl.clear(gl.COLOR_BUFFER_BIT); };
+  const warm = () => { if (raf || !init()) return; size(); frame(13.5, true); frame(15.2, true); gl.finish(); gl.clear(gl.COLOR_BUFFER_BIT);
+    document.querySelectorAll('section.cover img').forEach(i => i.decode?.().catch(() => {})); }; // and the cover's pictures, decoded before they're needed
   if (document.readyState === 'complete') (window.requestIdleCallback || setTimeout)(warm); else addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm));
   return { play, stop, get busy() { return !!raf; }, DUR,
     frame: t => { if (init()) { sky = sky || skyEls(); size(); cv.style.display = 'block'; frame(t); } } }; // frame(t): a still, for checks
