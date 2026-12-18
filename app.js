@@ -51,9 +51,6 @@
       i = n;
       frags(i).forEach(f => { f.classList.toggle('visible', revealAll); if (!revealAll) delete f.dataset.end; });
       slides[i].classList.add('on');
-      // the cover waits looking up at the sky; arriving back at it shows the finished title, no replay
-      slides[i].classList.toggle('still', revealAll && slides[i].matches('.cover'));
-      coverCam(false);
       fitSide(slides[i]);
       // a slide's own timer (Last Call) starts the moment the slide appears, however you got there; T or the admin restarts it
       slides[i].querySelectorAll('.clock[data-secs]').forEach(x => { x.dataset.end = Date.now() + x.dataset.secs * 1000; });
@@ -61,6 +58,8 @@
       document.documentElement.dataset.mood = (cur?.sky?.mood && cur.sky.mood !== 'auto') ? cur.sky.mood : (slides[i].dataset.mood || 'mid');
       document.documentElement.dataset.scene = (cur?.sky?.scene && cur.sky.scene !== 'auto') ? cur.sky.scene : (slides[i].dataset.scene || 'parol');
       slides[i].querySelectorAll('img').forEach(im => { im.loading = 'eager'; });
+      // the cover plays its 20 s opening when you step forward onto it (opening.js); going back shows it finished (after the mood: it measures the sky)
+      if (typeof Opening !== 'undefined') { if (slides[i].matches('.cover') && !revealAll && !calm.matches) Opening.play(slides[i]); else Opening.stop(); }
       const p = seq.indexOf(i) + 1;
       bar.style.width = `${(Math.max(p, 1) / seq.length) * 100}%`;
       count.textContent = p ? `${p} / ${seq.length}` : `${i + 1} · off the run`;
@@ -72,7 +71,7 @@
       && typeof Chapter !== 'undefined' && slides[n].dataset.chapter !== slides[i].dataset.chapter) {
       live?.send({ t: 'chapter', n }); // the admin's big preview plays it too, even when this window is covered by the admin
       // a hidden deck lands on the slide at once; its timed intro would only play late and half-done
-      if (!document.hidden) return Chapter.enter(slides[n], turn);
+      if (!document.hidden) { if (typeof Opening !== 'undefined') Opening.stop(); return Chapter.enter(slides[n], turn); }
     }
     // the old slide dissolves into the sky and the new one condenses out of it; openers bloom
     if (!ready || PREVIEW || calm.matches || black.classList.contains('on') || !document.startViewTransition) return turn();
@@ -88,7 +87,6 @@
     const g = step(list, f).filter(x => !x.classList.contains('visible'));
     g.forEach(x => x.classList.add('visible'));
     for (const x of g) {
-      if (x.matches('.unwrap')) coverCam(true);
       if (x.matches('.back')) tone(988, 0.25, 0.06, 'sine');
       if (x.matches('.clock[data-secs]')) { x.dataset.end = Date.now() + x.dataset.secs * 1000; paintClocks(); }
     }
@@ -99,7 +97,6 @@
     const list = frags(i), v = list.filter(x => x.classList.contains('visible'));
     if (!v.length) { const k = before(i); return k === undefined ? undefined : show(k, true); }
     step(list, v.at(-1)).forEach(x => { x.classList.remove('visible'); delete x.dataset.end; });
-    if (slides[i].matches('.cover')) { slides[i].classList.remove('still'); coverCam(false); }
     report();
   }
   // T: run this slide's timer again from the top (the Mad Gab bar, the last-call clock)
@@ -126,32 +123,6 @@
     o.type = type; o.frequency.value = hz;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + secs);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + secs);
-  }
-
-  // a covered window may pause the reel: when it shows again, catch up to where the room's clock says it is
-  document.addEventListener('visibilitychange', () => {
-    const v = document.querySelector('.cv-reel.on'); if (document.hidden || !v) return;
-    const el = (Date.now() - reelAt) / 1000;
-    if (el >= v.duration - 0.05) reelDone(v); else if (Math.abs(v.currentTime - el) > 0.3) { v.currentTime = el; v.play().catch(() => reelDone(v)); }
-  });
-  // ---------- the cover's 15-second opening (deck.css, cv-*): pure CSS on two classes, so a covered window keeps time ----------
-  // cv-pre: the cover waits, the sky's planes lifted (looking up). cv-play: the click tilts the camera down and the gift opens.
-  // With the rendered reel loaded, the click plays it over the stage and the cover underneath jumps to its finished
-  // state, so the reel's last frame hands over to the live cover; without it (offline, not loaded) the CSS opening plays.
-  let reelAt = 0;
-  const reelDone = v => { v.classList.remove('on'); v.classList.add('off'); };
-  function coverCam(play) {
-    document.querySelectorAll('.cv-reel.on').forEach(v => { if (!v.closest('section').classList.contains('on') || !play) { v.pause(); v.classList.remove('on', 'off'); } });
-    const sec = slides[i], c = sec.matches('.cover') && !sec.classList.contains('still'), root = document.documentElement;
-    const reel = sec.querySelector('.cv-reel');
-    if (c && play && reel && !calm.matches && reel.readyState >= 3) {
-      sec.classList.add('still'); root.classList.remove('cv-pre', 'cv-play');
-      reel.onended = () => reelDone(reel); reel.currentTime = 0; reel.classList.remove('off'); reel.classList.add('on'); reelAt = Date.now();
-      reel.play().catch(() => reelDone(reel));
-      return;
-    }
-    root.classList.toggle('cv-play', c && play);
-    root.classList.toggle('cv-pre', c && !play);
   }
 
   // a long prize or winner name shrinks to fit the raffle slide instead of running off it (stage px, before the scale)
@@ -567,13 +538,9 @@
       if (STATIC_SLIDE !== null && Number.isInteger(STATIC_SLIDE)) return;
       if (!Number.isInteger(m.i) || m.i < 0 || m.i >= slides.length || m.id === me) return;
       if (m.i === introTo && intro()) return; // the deck is already there; this preview's intro lands on it by itself
-      if (m.i !== i) show(m.i);
+      if (m.i !== i) show(m.i, !!slides[m.i]?.matches('.cover') && !m.op); // the cover's opening only when the deck is playing it
       const groups = new Map(); frags(i).forEach((x, k) => { const key = idx(x) === Infinity ? `u${k}` : idx(x); (groups.get(key) ?? groups.set(key, []).get(key)).push(x); });
       [...groups.values()].forEach((g, k) => g.forEach(x => x.classList.toggle('visible', k < (Number.isInteger(m.f) ? m.f : 0))));
-      if (slides[i].matches('.cover')) { // follow the unwrap once: playing means the CSS opening or the reel (which leaves the cover .still)
-        const open = !!slides[i].querySelector('.unwrap.visible'), playing = document.documentElement.classList.contains('cv-play') || slides[i].classList.contains('still');
-        if (open !== playing) { if (!open) slides[i].classList.remove('still'); coverCam(open); }
-      }
       document.body.classList.toggle('editing', m.ed === true);
     };
     const playCue = sound => {
@@ -590,12 +557,13 @@
         else if (m.t === 'chapter' && PROGRAM && !calm.matches && typeof Chapter !== 'undefined' && slides[m.n] && m.n !== i && !intro()) {
           introTo = m.n; Chapter.enter(slides[m.n], () => { introTo = -1; show(m.n, false, true); });
         }
+        else if (m.t === 'replay' && PROGRAM && !calm.matches && slides[i].matches('.cover') && typeof Opening !== 'undefined') Opening.play(slides[i]);
         return;
       }
       if (m.t === 'state') apply(Live.clean(m.s, prog));
       else if (m.t === 'go') {
         if (m.to === 'next') next(); else if (m.to === 'prev') prev(); else if (m.to === 'timer') restartTimer(); else if (m.to === 'edit') edit(!editing); else if (m.to === 'spin') { if (!m.id || m.id === me) spin(); }
-        else if (m.to === 'unwrap') { if (slides[i].matches('.cover') && !slides[i].querySelector('.unwrap.visible')) next(); }
+        else if (m.to === 'unwrap') { if (slides[i].matches('.cover') && !calm.matches && typeof Opening !== 'undefined') { Opening.play(slides[i]); live?.send({ t: 'replay' }); } }
         else if (Number.isInteger(m.to) && m.to >= 0 && m.to < slides.length) show(m.to);
       } else if (m.t === 'fx') {
         if (m.kind === 'burst' && typeof Sky !== 'undefined') {
@@ -613,7 +581,7 @@
     report = () => {
       const steps = new Map(); // one click = one step, however many fragments it reveals
       frags(i).forEach((x, k) => { const key = idx(x) === Infinity ? `u${k}` : idx(x); steps.set(key, (steps.get(key) ?? true) && x.classList.contains('visible')); });
-      live.send({ t: 'pos', id: me, ed: editing, muted, i, f: [...steps.values()].filter(Boolean).length, n: steps.size });
+      live.send({ t: 'pos', id: me, ed: editing, muted, op: typeof Opening !== 'undefined' && Opening.busy, i, f: [...steps.values()].filter(Boolean).length, n: steps.size });
     };
     apply(live.load());
     arrive(slides[i]);
@@ -622,7 +590,7 @@
 
   const start = STATIC_SLIDE !== null && Number.isInteger(STATIC_SLIDE) ? STATIC_SLIDE + 1 : parseInt(location.hash.slice(1), 10);
   slides[0].classList.add('on');
-  show(start ? start - 1 : 0, STATIC_SLIDE !== null && !!slides[start - 1]?.matches('.cover')); // a cover thumbnail shows the finished title
+  show(start ? start - 1 : 0, STATIC_SLIDE !== null); // a thumbnail shows the slide as it ends, never an opening
   ready = true;
   if (!start && !PREVIEW) { help.hidden = false; setTimeout(() => { help.hidden = true; }, 4000); }
 })();
