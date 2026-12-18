@@ -46,9 +46,11 @@
 .ch-text { display: flex; flex-direction: column; align-items: flex-start; width: 820px; text-align: left; }
 .ch-num { margin: 0; font: 600 34px/1 var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); opacity: 0; text-shadow: 0 0 18px rgba(255, 200, 87, 0.45); }
 .ch-name { margin: 22px 0 0; width: 820px; font: 400 190px/0.92 var(--intra); letter-spacing: 0.02em; white-space: nowrap; }
-.ch-name .l { display: inline-block; --ia: #F3DDFF; --ib: #B57BFF; --ig: rgba(199, 125, 255, 0.5); --gr: 22px;
+.ch-name { filter: drop-shadow(0 3px 0 rgba(36, 0, 70, 0.6)) drop-shadow(0 0 22px rgba(199, 125, 255, 0.5)); }
+.ch-name .l { display: inline-block; --ia: #F3DDFF; --ib: #B57BFF;
   background: linear-gradient(180deg, var(--ia) 10%, var(--ib) 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 3px 0 rgba(36, 0, 70, 0.6)) drop-shadow(0 0 var(--gr) var(--ig)); opacity: 0; }
+  filter: brightness(1) saturate(1) hue-rotate(0deg); opacity: 0; }
+.ch-name .l:nth-child(even) { --tz: 10deg; }
 .ch-name .sp { display: inline-block; width: 0.32em; }
 .ch-line { margin: 30px 0 0; font: 600 50px/1.2 var(--mont); color: var(--light); text-shadow: 0 3px 18px rgba(8, 0, 26, 0.8); opacity: 0; }
 .ch-time { margin: 34px 0 0; font: 500 36px/1 var(--mono); color: var(--ice); padding: 16px 34px 14px; border-radius: 999px; background: rgba(36, 0, 70, 0.55); border: 1.5px solid rgba(255, 200, 87, 0.6); font-variant-numeric: tabular-nums; opacity: 0; }
@@ -67,7 +69,7 @@
   #chapter.play .ch-ticks { animation: ch-spin-back 3.4s 2s linear both; }
   #chapter.play .ch-sheen { animation: ch-sheen 0.9s 2.95s ease-in-out both; }
   #chapter.play .ch-num { animation: ch-in 0.6s 2.35s var(--out) both, ch-out 0.5s 4.3s ease-in forwards; }
-  #chapter.play .ch-name .l { animation: spark 1.5s calc(2.5s + var(--i) * 0.07s) var(--out) both; }
+  #chapter.play .ch-name .l { animation: spark 0.95s calc(2.5s + var(--i) * 0.05s) both; }
   #chapter.play .ch-name { animation: ch-out 0.55s 4.32s ease-in forwards; }
   #chapter.play .ch-line { animation: ch-in 0.7s 3.15s var(--out) both, ch-out 0.5s 4.36s ease-in forwards; }
   #chapter.play .ch-time { animation: ch-in 0.7s 3.4s var(--out) both, ch-out 0.5s 4.4s ease-in forwards; }
