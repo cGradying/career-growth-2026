@@ -6,7 +6,7 @@ const Chapter = (() => {
   const CH = {
     arrival: { n: 1, name: 'Arrival', line: 'Doors, opening and kick-off' },
     games: { n: 2, name: 'Game Night', line: 'Mad Gab: say it out loud' },
-    talks: { n: 3, name: 'Morning Talks', line: 'Speakers and partners' },
+    talks: { n: 3, name: 'Afternoon Talks', line: 'Speakers and partners' },
     afternoon: { n: 4, name: 'The Afternoon', line: 'Closing spiel, raffle and lunch' },
     evening: { n: 5, name: 'The Evening', line: 'Evening talks and Madame Oracle' },
     highlights: { n: 6, name: 'Highlights', line: 'Executive offices and networking' },

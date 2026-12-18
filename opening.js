@@ -5,7 +5,7 @@
 // The deck's own logos and title are on the same clock (deck.css .cover.op; the title's reveal is clipped from here).
 // Every frame is a pure function of t. Stage px (1920×1080) map through the deck's live fit. Shot list: concepts/intro/shotlist.md.
 window.Opening = (() => {
-  const DUR = 8.2;
+  const DUR = 9.4; // the ribbon is gone by 8.2; the seam's sparkles settle by 9.4
   function smooth(a, b, x) { const p = Math.min(1, Math.max(0, (x - a) / (b - a))); return p * p * (3 - 2 * p); }
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, p) => a + (b - a) * p;
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -47,16 +47,20 @@ window.Opening = (() => {
     const u = t - PULL; return S_END + (u < A ? V * u * u / (2 * A) : V * (u - A / 2));
   }
   // half-width, how square-on the satin faces us (it twists as it flies), and how far it has unfurled into the sash
-  const width = s => { const sash = smooth(S_SASH - 650, S_SASH - 60, s), f = lerp(Math.abs(Math.cos(s * 0.0038 + 1.1)), 1, sash);
-    return [lerp(34 * (0.22 + 0.78 * f), SASH, sash), f, sash]; };
+  const width = s => { const sash = smooth(S_SASH - 650, S_SASH - 60, s), c = lerp(Math.cos(s * 0.0038 + 1.1), 1, sash); // c < 0: its blue reverse faces us
+    return [lerp(34 * (0.22 + 0.78 * Math.abs(c)), SASH, sash), c, sash]; };
 
   // ---------- shaders ----------
   const VS_FULL = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
   const FS_GLOW = `#version 300 es
-precision highp float; out vec4 o; uniform vec2 uRes; uniform float uDpr, uS; uniform vec4 uGlow;
+precision highp float; out vec4 o; uniform vec2 uRes; uniform float uDpr, uS; uniform vec4 uGlow, uSeam;
 void main(){ vec2 p = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr, d = (p - uGlow.xy) / uS; float r = length(d * vec2(.8, 1.));
-  vec3 L = (vec3(.78,.49,1.) * exp(-r / uGlow.z) * .5 + vec3(.26,.69,1.) * exp(-r / (uGlow.z * .45)) * .35) * uGlow.w; o = vec4(L, 0.); }`;
+  vec3 L = (vec3(.78,.49,1.) * exp(-r / uGlow.z) * .22 + vec3(.26,.69,1.) * exp(-r / (uGlow.z * .6)) * .55 + vec3(.85,.95,1.) * exp(-r / (uGlow.z * .12)) * .25) * uGlow.w;
+  if (uSeam.w > 0.) { // the seam: a line of blue-white light riding the sash's trailing edge, washing back over what it has uncovered
+    vec2 q = (p - uSeam.xy) / uS; float band = smoothstep(uSeam.z + 40., uSeam.z - 30., abs(q.y));
+    L += (vec3(.85,.95,1.) * exp(-abs(q.x) / 6.) * 1.1 + vec3(.26,.69,1.) * exp(-abs(q.x) / 34.) * .7 + vec3(.3,.6,1.) * exp(-max(-q.x, 0.) / 300.) * step(q.x, 0.) * .26) * band * uSeam.w; }
+  o = vec4(L, 0.); }`;
   // satin: rounded across its width, darker where the ribbon turns edge-on, a slow sheen running along it
   const VS_RIB = `#version 300 es
 in vec2 aP; in float aX, aS, aF, aL, aW; uniform vec2 uRes; out float vX, vS, vF, vL, vW;
@@ -65,18 +69,26 @@ void main(){ vX = aX; vS = aS; vF = aF; vL = aL; vW = aW; gl_Position = vec4(aP.
 precision highp float; in float vX, vS, vF, vL, vW; uniform float uT, uA, uShadow; out vec4 o;
 void main(){ float x = abs(vX), aa = fwidth(vX) * 1.5, edge = 1. - smoothstep(1. - aa, 1., x);
   if (uShadow > .5) { o = vec4(vec3(.02, 0., .06), 1.) * (1. - x * x) * .3 * uA; return; }
-  // flat satin: the face lit by how square-on it is (the twist), a soft fall-off to the edges, a glint where it faces us
-  float f = vF, lit = .5 + .5 * vL;
-  vec3 deep = vec3(.3, .11, .58), satin = vec3(.7, .43, .97), pale = vec3(.93, .86, 1.);
+  // shot silk: a lilac face, a blue reverse; lit by how square-on it is (the twist), a glint where it faces us, a cyan flash edge-on
+  float f = abs(vF), back = smoothstep(.05, -.2, vF), lit = .5 + .5 * vL;
+  vec3 deep = mix(vec3(.3, .11, .58), vec3(.1, .17, .55), back), satin = mix(vec3(.7, .43, .97), vec3(.36, .62, 1.), back), pale = mix(vec3(.93, .86, 1.), vec3(.84, .95, 1.), back);
   vec3 c = mix(deep, satin, .25 + .75 * f * (.8 + .2 * lit)) * (.9 + .1 * (1. - x * x));
-  c += pale * pow(f, 14.) * .32 * (1. - vW);                                             // the glint as each twist turns to face us
+  c += pale * pow(f, 14.) * .32 * (1. - vW);
+  c += vec3(.3, .85, 1.) * exp(-f * f * 40.) * .35 * (1. - vW);                          // the turn, edge-on, flashes cyan
   float sheen = exp(-pow(fract(vS / 1700. - uT * .38) - .5, 2.) * 60.);                 // a slow light sliding along the satin
   c += vec3(.55, .8, 1.) * sheen * (.16 + .12 * vW) * (1. - x * x);
   float fold = .5 + .5 * sin(vX * 6.5 + vS * .005 + sin(vS * .0017) * 2.);              // the sash: long soft folds in the silk,
   c *= mix(1., (.8 + .25 * fold) * mix(1.1, .8, vX * .5 + .5), vW);                     // lit from above, falling off below
   c += vec3(.75, .85, 1.) * vW * pow(fold, 8.) * .12;
+  c = mix(c, vec3(.3, .48, .98) * (.7 + .3 * fold), vW * (1. - fold) * .32);            // its folds shimmer blue, like shot silk
   c += vec3(.55, .78, 1.) * smoothstep(.82, 1., x) * .14;                               // a thin cool selvedge
   o = vec4(c, 1.) * edge * uA; }`;
+  const VS_LINE = `#version 300 es
+in vec2 aP; in float aX, aA; uniform vec2 uRes; out float vX, vA;
+void main(){ vX = aX; vA = aA; gl_Position = vec4(aP.x / uRes.x * 2. - 1., 1. - aP.y / uRes.y * 2., 0., 1.); }`;
+  const FS_LINE = `#version 300 es
+precision highp float; in float vX, vA; out vec4 o;
+void main(){ float x = vX * vX; o = vec4((vec3(.85,.95,1.) * exp(-x * 30.) * .8 + vec3(.26,.66,1.) * exp(-x * 3.5) * .6) * vA, 0.); }`;
   const VS_DOT = `#version 300 es
 in vec2 aP; in float aS; in vec4 aC; uniform vec2 uRes; uniform float uDpr; out vec4 vC;
 void main(){ vC = aC; gl_PointSize = aS * uDpr; gl_Position = vec4(aP.x / uRes.x * 2. - 1., 1. - aP.y / uRes.y * 2., 0., 1.); }`;
@@ -120,11 +132,12 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       cv = document.createElement('canvas'); cv.id = 'opening'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
       gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
       if (!gl) return (ok = false);
-      P.glow = prog(VS_FULL, FS_GLOW); P.rib = prog(VS_RIB, FS_RIB); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK);
+      P.glow = prog(VS_FULL, FS_GLOW); P.rib = prog(VS_RIB, FS_RIB); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK); P.line = prog(VS_LINE, FS_LINE);
       buf.fx = vao(P.glow, [['a', 2]], new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       buf.rib = vao(P.rib, [['aP', 2], ['aX', 1], ['aS', 1], ['aF', 1], ['aL', 1], ['aW', 1]]);
       buf.dot = vao(P.dot, [['aP', 2], ['aS', 1], ['aC', 4]]);
-      buf.spark = vao(P.spark, [['aE', 2], ['aV', 2], ['aK', 4], ['aCol', 3]]);
+      buf.spark = vao(P.spark, [['aE', 2], ['aV', 2], ['aK', 4], ['aCol', 3]]); buf.seam = vao(P.spark, [['aE', 2], ['aV', 2], ['aK', 4], ['aCol', 3]]);
+      buf.line = vao(P.line, [['aP', 2], ['aX', 1], ['aA', 1]]);
       sparks(); addEventListener('resize', () => { if (raf) size(); });
       return (ok = true);
     } catch (e) { console.warn('opening: no WebGL2, the cover shows its title', e); return (ok = false); }
@@ -157,12 +170,13 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     const z = cam.z * (1 + 0.04 * k);
     sky.root.style.transform = z !== 1 ? `scale(${z.toFixed(4)})` : '';
     // the night dims while the gift is made, and the open gives it back
+    if (sky.aur) sky.aur.style.filter = t > 2 && t < 8.6 ? `hue-rotate(${(-28 * smooth(2.4, 4.4, t) * (1 - smooth(6.9, 8.5, t))).toFixed(1)}deg)` : '';
     const dim = (0.38 + 0.12 * smooth(3.2, 4.8, t)) * out3(seg(t, 0, 0.6)) * (1 - smooth(6.8, 8.0, t)); // deepest while the bow holds; the reveal gives it back
     sky.root.style.opacity = dim > 0.001 ? (1 - dim).toFixed(3) : '';
   }
   function resetSky() {
     if (!sky) return;
-    for (const el of [sky.root, sky.base, sky.aur, sky.far, sky.mid, sky.near, sky.front, ...sky.stars]) if (el) { el.style.transform = ''; el.style.transformOrigin = ''; el.style.opacity = ''; }
+    for (const el of [sky.root, sky.base, sky.aur, sky.far, sky.mid, sky.near, sky.front, ...sky.stars]) if (el) { el.style.transform = ''; el.style.transformOrigin = ''; el.style.opacity = ''; el.style.filter = ''; }
   }
 
   function sparks() { // a fine shimmer shed by the ribbon's head in flight and while it ties the bow
@@ -172,6 +186,13 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       out.set([h[0], h[1], Math.cos(a) * sp, Math.sin(a) * sp * 0.7 + 8, te, 0.7 + R() * 1.2, 2.5 + R() * 3.5, R() * 6.3, ...(c < 0.6 ? ICE : c < 0.85 ? LILAC : BLUE)], n * 11); n++;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, buf.spark.b); gl.bufferData(gl.ARRAY_BUFFER, out.subarray(0, n * 11), gl.STATIC_DRAW); buf.sparkN = n;
+    // and fine blue sparkles shed off the sash's trailing edge as it uncovers the title
+    const o2 = new Float32Array(900 * 11); let m = 0;
+    for (let i = 0; i < 900; i++) {
+      const te = 6.9 + 1.3 * (i + R()) / 900, x = at(headS(te) - LEN)[0]; if (x < -50 || x > 1970) continue; const a = R() * Math.PI * 2, sp = 10 + R() * 40, c = R();
+      o2.set([x + (R() - 0.5) * 16, YS + (R() - 0.5) * 2 * SASH, -40 - R() * 60 + Math.cos(a) * sp, Math.sin(a) * sp - 14, te, 0.9 + R() * 1.2, 3.5 + R() * 4.5, R() * 6.3, ...(c < 0.55 ? ICE : c < 0.9 ? BLUE : LILAC)], m * 11); m++;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.seam.b); gl.bufferData(gl.ARRAY_BUFFER, o2.subarray(0, m * 11), gl.STATIC_DRAW); buf.seamN = m;
   }
   // the ribbon from arc length s0 to s1 as one strip: [x, y, across, along, facing, light] per vertex
   // both ends are cut on the bias, like a ribbon's; the sash's edges ripple a little as it slides
@@ -198,7 +219,7 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     gl.uniform2f(gu.uRes, W, H); gl.uniform1f(gu.uDpr, dpr); gl.uniform1f(gu.uS, st.s);
     const breath = Math.exp(-(((t - 4.6) / 0.32) ** 2)) * 0.6;
     gl.uniform4f(gu.uGlow, ...scr(K[0], K[1] - 90), 260 + 120 * breath, (smooth(2.2, 3.9, t) * 0.75 + breath) * (1 - smooth(PULL + 0.1, PULL + 0.9, t)));
-    gl.bindVertexArray(buf.fx.v); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.uniform4f(gu.uSeam, 0, 0, 0, 0); gl.bindVertexArray(buf.fx.v); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // the ribbon: its shadow, then the satin; the bow breathes a little while it holds
     if (s1 > s0 + 2 && at(s0)[0] < 1920 + 400) {
@@ -211,6 +232,18 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       // the knot over the crossing, while the bow is whole
       if (s0 < S_K - 20 && s1 > S_TAIL + 30) { const k = []; const base = S_TAIL - 24; ribbon(k, base, base + 48, 0, 1.3, t, false); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(k), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, k.length / 7); }
     }
+    // a strand of blue light weaving round the ribbon while it flies and ties, a little behind it; it fades into the bow
+    const sa = seg(t, 0.3, 0.8) * (1 - smooth(3.5, 4.4, t));
+    if (sa > 0) {
+      const eh = headS(t - 0.12), e0 = Math.max(0, eh - 1500), n = 90, g = [];
+      const pts = []; for (let i = 0; i <= n; i++) { const s2 = lerp(e0, eh, i / n), p = at(s2), q = at(s2 + 4), l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, w = Math.sin(s2 * 0.0062 - t * 2.4) * 46;
+        pts.push([p[0] - (q[1] - p[1]) / l * w, p[1] + (q[0] - p[0]) / l * w, Math.sin(Math.PI * i / n) ** 0.7]); }
+      for (let i = 0; i < n; i++) for (const [j, x] of [[i, 1], [i, -1], [i + 1, 1], [i + 1, 1], [i, -1], [i + 1, -1]]) {
+        const p = pts[Math.max(0, j - 1)], q = pts[Math.min(n, j + 1)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, hw = 15 * (0.4 + 0.6 * pts[j][2]);
+        g.push(...scr(pts[j][0] - dy / l * hw * x, pts[j][1] + dx / l * hw * x), x, pts[j][2] * sa); }
+      gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.line.p); gl.uniform2f(P.line.u.uRes, W, H);
+      gl.bindVertexArray(buf.line.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.line.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, g.length / 4);
+    }
     // a small light at the ribbon's head while it flies and ties
     const ha = seg(t, 0.2, 0.5) * (1 - seg(t, 3.6, 3.9));
     if (ha > 0) { const [hx, hy] = scr(...at(sh)); gl.blendFunc(gl.ONE, gl.ONE); const dots = [hx, hy, 150 * st.s, ...BLUE, 0.45 * ha, hx, hy, 40 * st.s, ...ICE, 0.8 * ha];
@@ -220,6 +253,15 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       gl.blendFunc(gl.ONE, gl.ONE); const sp = P.spark; gl.useProgram(sp.p); gl.uniform2f(sp.u.uRes, W, H); gl.uniform2f(sp.u.uO, st.x, st.y);
       gl.uniform4f(sp.u.uCam, cam.fx, cam.fy, 1, 0); gl.uniform1f(sp.u.uT, t); gl.uniform1f(sp.u.uS, st.s); gl.uniform1f(sp.u.uDpr, dpr);
       gl.bindVertexArray(buf.spark.v); gl.drawArrays(gl.POINTS, 0, buf.sparkN);
+    }
+    // the seam, over the silk: light on the sash's trailing edge as it uncovers the title
+    const tailS = sh - LEN, tx = at(Math.max(0, tailS))[0], seam = tailS > S_SASH - 40 ? seg(tx, -200, 150) * (1 - seg(tx, 1750, 2050)) : 0;
+    if (seam > 0) { gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.glow.p); gl.uniform4f(gu.uGlow, 0, 0, 1, 0); gl.uniform4f(gu.uSeam, ...scr(tx, YS), SASH, seam);
+      gl.bindVertexArray(buf.fx.v); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    if (t > 6.85 && t < 10 && buf.seamN) {
+      gl.blendFunc(gl.ONE, gl.ONE); const sp = P.spark; gl.useProgram(sp.p); gl.uniform2f(sp.u.uRes, W, H); gl.uniform2f(sp.u.uO, st.x, st.y);
+      gl.uniform4f(sp.u.uCam, cam.fx, cam.fy, 1, 0); gl.uniform1f(sp.u.uT, t); gl.uniform1f(sp.u.uS, st.s); gl.uniform1f(sp.u.uDpr, dpr);
+      gl.bindVertexArray(buf.seam.v); gl.drawArrays(gl.POINTS, 0, buf.seamN);
     }
     gl.bindVertexArray(null);
     reveal(sh);
