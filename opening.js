@@ -10,7 +10,8 @@ window.Opening = (() => {
   const VP = [960, 520]; // the vanishing point: the horizon, the warp, the logos
   // Story time (the 20 s the scene is written in) runs through a smooth time warp: the start and the gift's making
   // play slower than written, so nothing arrives suddenly. ds/dt eases between 1, 0.62 (the start) and 0.42 (the gift).
-  const RATE = s => 1 - 0.38 * (1 - smooth(3.0, 3.9, s)) - 0.58 * smooth(8.0, 8.9, s) * (1 - smooth(11.5, 12.3, s));
+  const RATE = s => Math.min(1 - 0.38 * (1 - smooth(3.0, 3.9, s)), 1 - 0.7 * smooth(5.8, 6.3, s) * (1 - smooth(8.2, 8.7, s)),
+    1 - 0.58 * smooth(8.0, 8.9, s) * (1 - smooth(11.5, 12.3, s)), 1 - 0.35 * smooth(12.8, 13.1, s) * (1 - smooth(14.0, 14.4, s)));
   function smooth(a, b, x) { const p = Math.min(1, Math.max(0, (x - a) / (b - a))); return p * p * (3 - 2 * p); }
   const TABLE = (() => { const tb = [0]; let st = 0; while (st < 20) { st += RATE(st) / 240; tb.push(Math.min(20, st)); } return tb; })();
   const DUR = (TABLE.length - 1) / 240; // real seconds
@@ -161,6 +162,57 @@ void main(){
 precision highp float; in vec3 vC; in float vA; out vec4 o;
 void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3.) * (1. - smoothstep(.8, 1., d)); o = vec4(vC * vA * f, 0.); }`;
   let formN = 0;
+  // the partners' and sponsors' bands: revealed by the comet's head, then dissolved (noise) into its dust
+  const VS_BAND = `#version 300 es
+in vec2 a; uniform vec2 uRes; uniform vec4 uRect; out vec2 vUV;
+void main(){ vUV = (a + 1.) * .5; vec2 X = uRect.xy + vUV * uRect.zw; gl_Position = vec4(X.x / uRes.x * 2. - 1., 1. - X.y / uRes.y * 2., 0., 1.); }`;
+  const FS_BAND = `#version 300 es
+precision highp float; in vec2 vUV; uniform sampler2D uTex; uniform float uRev, uDir, uDis, uA; out vec4 o;
+float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
+void main(){
+  vec4 c = texture(uTex, vUV);
+  float x = uDir > 0. ? vUV.x : 1. - vUV.x, rev = smoothstep(uRev + .02, uRev - .06, x);
+  float front = exp(-pow((x - uRev) / .018, 2.)) * step(.001, uRev) * step(uRev, .999);
+  float n = vn(vUV * vec2(150., 22.)) * .6 + vn(vUV * vec2(420., 60.)) * .4, keep = smoothstep(uDis - .02, uDis + .01, n);
+  float edge = (1. - smoothstep(0., .022, abs(n - uDis))) * step(.001, uDis) * step(uDis, .999) * .7;
+  float a = c.a * rev * keep * uA;
+  o = vec4(c.rgb * a + vec3(.75, .88, 1.) * (front * .9 + edge * 1.4) * c.a * uA * rev, a);
+}`;
+  const VS_DUST = `#version 300 es
+in vec2 aS; in vec3 aCol; in vec4 aK;   // aS: start (stage px), aK: delay, size, swirl, phase
+uniform vec2 uRes, uO, uG; uniform vec4 uCam; uniform float uT, uS, uDpr; out vec3 vC; out float vA;
+float io3(float p){ return p < .5 ? 4. * p * p * p : 1. - pow(-2. * p + 2., 3.) / 2.; }
+void main(){
+  float h = io3(clamp((uT - aK.x) / .95, 0., 1.)), a = h * 5. * aK.z + aK.w;
+  vec2 mid = mix(aS, uG, .5) + vec2(0., -220.), s = mix(mix(aS, mid, h), mix(mid, uG, h), h) + vec2(cos(a), sin(a) * .5) * 70. * sin(3.14159 * h);
+  vec2 X = uO + s * uS; X = uCam.xy + (X - uCam.xy) * uCam.z;
+  vA = smoothstep(aK.x - .05, aK.x + .12, uT) * (1. - smoothstep(.82, 1., h)) * (.7 + .3 * sin(uT * 16. + aK.w));
+  vC = mix(aCol, vec3(.8, .9, 1.), h * .7); gl_PointSize = max(1., aK.y * uS * (1. + .6 * sin(3.14159 * h)) * uDpr);
+  gl_Position = vec4(X.x / uRes.x * 2. - 1., 1. - X.y / uRes.y * 2., 0., 1.);
+}`;
+  const BANDY = [262, 520], BANDW = 1400, BANDH = 1400 * 209 / 1500; // stage px: the bands' centres, their size
+  const bands = [{ src: 'assets/partners-band.webp', tex: null, dir: 1, rev: [6.25, 7.05], dis: [8.0, 8.5] }, { src: 'assets/sponsors-band.webp', tex: null, dir: -1, rev: [7.35, 8.0], dis: [8.1, 8.6] }];
+  let dustN = 0;
+  function loadBands() { // textures, and 1500 dust grains from each band's own pixels (more from the logos than the glow)
+    const all = []; let left = bands.length;
+    bands.forEach((b, bi) => { const im = new Image(); im.onload = () => {
+      b.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const c = document.createElement('canvas'); c.width = 300; c.height = 42; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 300, 42);
+      const d = x.getImageData(0, 0, 300, 42).data, R = rng(31 + bi);
+      for (let k = 0, n = 0; k < 80000 && n < 1500; k++) {
+        const px = Math.floor(R() * 300), py = Math.floor(R() * 42), i = (py * 300 + px) * 4, al = d[i + 3] / 255; if (al < 0.4) continue;
+        const sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]), lum = (d[i] + d[i + 1] + d[i + 2]) / 765;
+        if (sat < 40 && lum < 0.82 && R() > 0.25) continue; // most grains from the logos, a few from the glow
+        const u = px / 300, ux = b.dir > 0 ? u : 1 - u; // grains leave as the dissolve passes them (roughly left to right)
+        all.push(960 - BANDW / 2 + u * BANDW, BANDY[bi] - BANDH / 2 + py / 42 * BANDH, d[i] / 255, d[i + 1] / 255, d[i + 2] / 255,
+          b.dis[0] + (b.dis[1] - b.dis[0]) * (0.15 + 0.7 * R()), 3 + R() * 4, (R() - 0.5) * 2, R() * 6.3); n++;
+      }
+      if (--left === 0) { gl.bindBuffer(gl.ARRAY_BUFFER, buf.dust.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(all), gl.STATIC_DRAW); dustN = all.length / 9; }
+    }; im.src = b.src; });
+  }
   function formSeal(src) { // sample the seal image once: 2500 of its pixels, with their colours
     const im = new Image(); im.onload = () => {
       const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, S, S);
@@ -192,13 +244,15 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       cv = document.createElement('canvas'); cv.id = 'opening'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
       gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
       if (!gl) return (ok = false);
-      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK); P.form = prog(VS_FORM, FS_FORM);
+      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK); P.form = prog(VS_FORM, FS_FORM); P.band = prog(VS_BAND, FS_BAND); P.dust = prog(VS_DUST, FS_FORM);
       buf.fx = vao(P.fx, [['a', 2]], new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       buf.strip = vao(P.strip, [['aP', 2], ['aX', 1], ['aC', 4]]);
       buf.tri = vao(P.tri, [['aP', 2], ['aC', 4]]);
       buf.dot = vao(P.dot, [['aP', 2], ['aS', 1], ['aC', 4]]);
       buf.spark = vao(P.spark, [['aE', 2], ['aV', 2], ['aK', 4], ['aCol', 3]]);
       buf.form = vao(P.form, [['aT', 2], ['aS0', 2], ['aCol', 3], ['aK', 4]]);
+      buf.dust = vao(P.dust, [['aS', 2], ['aCol', 3], ['aK', 4]]);
+      buf.quad = vao(P.band, [['a', 2]], new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW); loadBands();
       const sealImg = document.querySelector('section.cover .brand img'); if (sealImg) formSeal(sealImg.currentSrc || sealImg.src);
       addEventListener('resize', () => { if (raf) size(); });
       return (ok = true);
@@ -281,9 +335,12 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
   function head(τ) {
     if (τ < 5.9 || τ > 16.6) return null;
     if (τ < 8.5) { // out of the warp, a sweep round the valley, down to the gift's first corner
-      const u = ioS(seg(τ, 5.9, 8.5)) * 3, k = Math.min(2, Math.floor(u)), v = u - k, end = geo(8.5).B[0];
-      const S = [[VP, [1350, 640], [1800, 330], [1520, 150]], [[1520, 150], [1180, -10], [330, 60], [360, 330]], [[360, 330], [420, 720], [760, ground + 60], end]];
-      return cub(...S[k], v);
+      const r1 = BANDY[0] + 104, r2 = BANDY[1] + 104; // just under each band: the comet underlines it
+      if (τ < 6.25) return cub(VP, [760, 640], [120, 560], [170, r1], in3(seg(τ, 5.9, 6.25)) * 0.35 + seg(τ, 5.9, 6.25) * 0.65);
+      if (τ < 7.05) return [lerp(170, 1750, seg(τ, 6.25, 7.05)), r1];
+      if (τ < 7.35) return cub([1750, r1], [1950, r1], [1950, r2], [1750, r2], seg(τ, 7.05, 7.35));
+      if (τ < 8.0) return [lerp(1750, 170, seg(τ, 7.35, 8.0)), r2];
+      return cub([170, r2], [-20, r2 + 160], [560, ground + 80], geo(8.5).B[0], out3(seg(τ, 8.0, 8.5)));
     }
     const g = geo(τ), B = g.B, L = g.L;
     if (τ < 9.6) { const f = seg(τ, 8.5, 9.6) * (SEQ.length - 1), i = Math.min(SEQ.length - 2, Math.floor(f)); return lp(B[SEQ[i]], B[SEQ[i + 1]], f - i); }
@@ -399,9 +456,9 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     gl.uniform1f(u.uWash, t < 3.3 ? 0 : 0.4 * (1 - out3(seg(t, 3.35, 4.3))));
     const leak = pulses(t), [bx0, by0] = scr(960, ground - BH - 4);
     gl.uniform4f(u.uBeam, bx0, by0, leak, 0);
-    const open = t >= 13, e = seg(t, 13, 13.12), end = 1 - io3(seg(t, 13.35, 14.1)), [ox, oy] = scr(960, ground - BH * 0.6);
-    gl.uniform4f(u.uOpen, ox, oy, open ? e : 0, end); gl.uniform1f(u.uPw, lerp(200, 70, seg(t, 13.2, 14.1)));
-    gl.uniform1f(u.uRays, open ? e * Math.exp(-(t - 13) * 1.3) * 0.38 : 0);
+    const open = t >= 13, e = seg(t, 13, 13.12), end = 1 - smooth(13.25, 14.55, t), [ox, oy] = scr(960, ground - BH * 0.6);
+    gl.uniform4f(u.uOpen, ox, oy, open ? e : 0, end); gl.uniform1f(u.uPw, lerp(200, 46, smooth(13.15, 14.5, t)));
+    gl.uniform1f(u.uRays, open ? e * Math.exp(-(t - 13) * 0.9) * 0.36 * (1 - smooth(13.8, 14.6, t)) : 0);
     const [gx, gy] = scr(960, ground), r1 = out3(seg(t, 13, 14.4)), r2 = out3(seg(t, 13.14, 14.6));
     gl.uniform4f(u.uShock, gx, gy, 60 + 2900 * r1, 60 + 2900 * r2);
     gl.uniform2f(u.uShockA, open && r1 < 1 ? 1 - r1 : 0, open && r2 < 1 ? 0.6 * (1 - r2) : 0);
@@ -449,6 +506,24 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     draw(P.strip, buf.strip, solid, 7, 1);
     gl.blendFunc(gl.ONE, gl.ONE); draw(P.strip, buf.strip, glow, 7, 0);
     draw(P.dot, buf.dot, dots, 7, 0, gl.POINTS);
+    // the partners and the sponsors: lit by the comet as it passes, then given to the gift as dust
+    if (t > 6.1 && t < 8.75) for (const [bi, b] of bands.entries()) {
+      if (!b.tex) continue;
+      const hx = t < b.rev[1] ? (head(Math.max(t, b.rev[0])) || [0])[0] : (b.dir > 0 ? 1e4 : -1e4);
+      const rev = clamp(b.dir > 0 ? (hx - (960 - BANDW / 2)) / BANDW : ((960 + BANDW / 2) - hx) / BANDW), dis = seg(t, b.dis[0], b.dis[1]);
+      if (rev <= 0) continue;
+      const [x0, y0] = scr(960 - BANDW / 2, BANDY[bi] - BANDH / 2), [x1, y1] = scr(960 + BANDW / 2, BANDY[bi] + BANDH / 2);
+      const bp = P.band; gl.useProgram(bp.p); gl.uniform2f(bp.u.uRes, W, H); gl.uniform4f(bp.u.uRect, x0, y0, x1 - x0, y1 - y0);
+      gl.uniform1f(bp.u.uRev, rev); gl.uniform1f(bp.u.uDir, b.dir); gl.uniform1f(bp.u.uDis, dis); gl.uniform1f(bp.u.uA, 0.95);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, b.tex); gl.uniform1i(bp.u.uTex, 0);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(buf.quad.v); gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+    if (t > 7.9 && t < 9.8 && dustN) {
+      gl.blendFunc(gl.ONE, gl.ONE); const dp = P.dust; gl.useProgram(dp.p); gl.uniform2f(dp.u.uRes, W, H); gl.uniform2f(dp.u.uO, st.x, st.y);
+      gl.uniform2f(dp.u.uG, 960, ground - BH * 0.55); gl.uniform4f(dp.u.uCam, cam.fx, cam.fy, cam.z, 0); gl.uniform1f(dp.u.uT, t); gl.uniform1f(dp.u.uS, st.s); gl.uniform1f(dp.u.uDpr, dpr);
+      gl.bindVertexArray(buf.dust.v); gl.drawArrays(gl.POINTS, 0, dustN);
+    }
+    gl.blendFunc(gl.ONE, gl.ONE);
     // the seal, formed out of particles off the grid (0.1-1.55 s); the deck's own seal fades in where they land
     if (t < 1.6 && formN) {
       const fp = P.form; gl.useProgram(fp.p); gl.uniform2f(fp.u.uRes, W, H); gl.uniform2f(fp.u.uO, st.x, st.y);
@@ -464,8 +539,17 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
   }
 
   // ---------- run ----------
+  // ?diag: what this browser is really doing (renderer, frame rate, time), to compare with the rendered preview
+  let diag = null, fN = 0, fT = 0, fps = 0;
+  function showDiag(t) {
+    if (!/[?&]diag\b/.test(location.search)) return;
+    if (!diag) { diag = Object.assign(document.createElement('div'), { id: 'op-diag' }); Object.assign(diag.style, { position: 'fixed', left: '10px', top: '10px', zIndex: 9, font: '12px/1.4 ui-monospace, monospace', color: '#fff', background: 'rgba(0,0,0,.7)', padding: '6px 9px', borderRadius: '6px', pointerEvents: 'none', whiteSpace: 'pre' }); document.body.append(diag); }
+    fN++; const now = performance.now(); if (now - fT > 500) { fps = Math.round(fN * 1000 / (now - fT)); fN = 0; fT = now; }
+    const ext = gl.getExtension('WEBGL_debug_renderer_info'), r = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    diag.textContent = `opening ${t.toFixed(2)} / ${DUR.toFixed(1)} s · ${fps} fps · dpr ${dpr} · ${W}×${H}\n${r}`;
+  }
   function tick() {
-    const t = (performance.now() - t0) / 1000;
+    const t = (performance.now() - t0) / 1000; showDiag(t);
     if (t >= DUR) return stop();
     frame(story(t)); raf = requestAnimationFrame(tick);
   }
