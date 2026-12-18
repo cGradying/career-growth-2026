@@ -475,12 +475,64 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .ko-soc-ic { width: 34px; height: 34px; color: var(--light); flex: none; filter: drop-shadow(0 2px 10px rgba(6, 0, 20, 0.85)); }
 .ko-handle { font: 600 24px/1.2 var(--mono); color: #F4ECFF; text-shadow: 0 2px 14px rgba(6, 0, 20, 0.95); }
 
+.ko-path-combo { padding: 70px 120px 140px; gap: 50px; }
+.ko-blank-sub { margin-top: 10px; font: 800 58px/1.25 var(--mont); color: #fff; text-shadow: 0 4px 20px rgba(6, 0, 20, 0.9); }
+.ko-slot.sm { width: 320px; border-bottom-width: 6px; margin: 0 10px 0 6px; vertical-align: -0.04em; }
+
+.ko-connect-combo { padding: 56px 130px 175px; gap: 44px; }
+.ko-q.sm { font-size: 56px; line-height: 1.24; max-width: 1380px; }
+.ko-connect-combo .ko-qr-box { width: 274px; height: 274px; padding: 18px; border-radius: 26px; }
+.ko-connect-combo .ko-qrs { max-width: 1200px; gap: 48px; }
+
+/* ===== Internalized Tech Dept slides (AI & ML + Cloud & Data Infrastructure) ===== */
+.td-leads { padding: 74px 140px 150px; gap: 52px; }
+.td-lead-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; width: 100%; max-width: 1320px; }
+.td-lead-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 40px 36px 42px; border-radius: 34px; background: radial-gradient(85% 70% at 50% 0%, rgba(199, 125, 255, 0.2), transparent 64%), linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.36); }
+.td-av { width: 260px; height: 260px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(224, 170, 255, 0.65); box-shadow: 0 20px 44px rgba(6, 0, 20, 0.55); flex: none; }
+.td-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.td-lead-card h3 { margin: 8px 0 0; font: 800 42px/1.12 var(--mont); color: #fff; text-wrap: balance; }
+.td-role { font: 600 28px/1.25 var(--mont); color: var(--light); }
+.td-bio { font: 500 24px/1.35 var(--mono); color: var(--ice); max-width: 500px; text-wrap: balance; }
+
+.td-goal { padding: 80px 140px 150px; gap: 46px; }
+.td-mission { font: 600 42px/1.36 var(--mont); color: var(--ice); max-width: 1380px; text-wrap: balance; text-shadow: 0 4px 18px rgba(6, 0, 20, 0.78); }
+.td-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; width: 100%; max-width: 1480px; margin-top: 8px; }
+.td-pill-card { padding: 42px 32px; border-radius: 28px; background: linear-gradient(160deg, #2d0b54 0%, #190531 100%); border: 1.5px solid rgba(224, 170, 255, 0.36); display: grid; place-items: center; }
+.td-pill-card h3 { margin: 0; font: 800 38px/1.2 var(--mont); color: #fff; text-wrap: balance; }
+
+.td-road { padding: 80px 120px 150px; gap: 52px; }
+.td-road-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; width: 100%; max-width: 1640px; align-items: stretch; }
+.td-ms { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 18px; padding: 36px 28px; border-radius: 28px; background: linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.34); }
+.td-ms.accent { background: radial-gradient(85% 75% at 50% 0%, rgba(255, 200, 87, 0.18), transparent 64%), linear-gradient(160deg, #4b1280 0%, #26064a 100%); border-color: rgba(255, 200, 87, 0.54); }
+.td-mo { font: 700 28px/1 var(--mono); color: var(--light); letter-spacing: 0.04em; text-transform: uppercase; }
+.td-ms.accent .td-mo { color: var(--gold); }
+.td-ms p { font: 500 28px/1.38 var(--mont); color: var(--ice); }
+
+.td-plan { padding: 86px 140px 150px; gap: 56px; }
+
+.td-svc { padding: 86px 150px 150px; gap: 52px; }
+.td-table { width: 100%; max-width: 1460px; border-radius: 30px; overflow: hidden; border: 1.5px solid rgba(224, 170, 255, 0.38); background: rgba(20, 4, 45, 0.86); }
+.td-tr { display: grid; grid-template-columns: 0.9fr 1.2fr 1.8fr; align-items: center; text-align: left; gap: 28px; padding: 30px 44px; font: 600 36px/1.25 var(--mont); color: var(--ice); border-top: 1px solid rgba(224, 170, 255, 0.18); }
+.td-tr b { color: var(--light); font-weight: 800; }
+.td-tr.td-th { border-top: 0; background: rgba(123, 44, 191, 0.32); font: 700 26px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: #fff; padding: 24px 44px; }
+
+.td-trivia { padding: 86px 140px 150px; gap: 46px; }
+.td-q { font: 800 72px/1.16 var(--mont); color: #fff; max-width: 1460px; text-wrap: balance; text-shadow: 0 5px 24px rgba(6, 0, 20, 0.82); }
+.td-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 42px; width: 100%; max-width: 1320px; }
+.td-opt { padding: 48px 40px; border-radius: 32px; background: linear-gradient(160deg, #2b074f 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.38); display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.td-hand { font: 700 26px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--light); }
+.td-opt p { font: 800 50px/1.15 var(--mont); color: #fff; text-wrap: balance; }
+.td-ans-pill { padding: 18px 44px; border-radius: 999px; background: rgba(26, 4, 51, 0.92); border: 2px solid var(--gold); font: 800 38px/1 var(--mont); color: #FFE5A3; box-shadow: 0 12px 32px rgba(6, 0, 20, 0.65); }
+
 @media (prefers-reduced-motion: no-preference) {
   section.on .ko-card { animation: rise 0.8s 0.25s var(--out) both; }
   section.on .ko-card:nth-child(2) { animation-delay: 0.37s; }
   section.on .ko-card:nth-child(3) { animation-delay: 0.49s; }
-  section.on .ko-beat .ko-ic, section.on .ko-q, section.on .ko-blank { animation: rise 0.9s 0.12s var(--out) both; }
-  section.on .ko-line, section.on .ko-attr { animation: rise 0.8s 0.38s var(--out) both; }
+  section.on :is(.ko-q, .td-mission, .td-q) { animation: rise 0.85s 0.12s var(--out) both; }
+  section.on :is(.td-lead-card, .td-pill-card, .td-ms, .td-opt) { animation: rise 0.8s 0.24s var(--out) both; }
+  section.on :is(.td-lead-card:nth-child(2), .td-pill-card:nth-child(2), .td-ms:nth-child(2), .td-opt:nth-child(2)) { animation-delay: 0.34s; }
+  section.on :is(.td-pill-card:nth-child(3), .td-ms:nth-child(3)) { animation-delay: 0.44s; }
+  section.on .td-ms:nth-child(4) { animation-delay: 0.54s; }
   section.on .ko-qr-card { animation: rise 0.85s 0.24s var(--out) both; }
   section.on .ko-qr-card:nth-child(2) { animation-delay: 0.36s; }
   section.on .ko-qr-card:nth-child(3) { animation-delay: 0.48s; }
