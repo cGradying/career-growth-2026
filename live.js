@@ -29,6 +29,16 @@ const Live = (() => {
     return (Array.isArray(v) ? v : []).filter(x => typeof x === 'string').map(x => x.replace(/\s+/g, ' ').trim().slice(0, 60))
       .filter(x => { const k = x.toLowerCase(); if (!x || seen.has(k)) return false; seen.add(k); return true; }).slice(0, n);
   };
+  // the show runs on the venue's clock (BGC, Manila), whatever timezone the presenting laptop is set to
+  const TZ = 'Asia/Manila';
+  const zfmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const zoned = (d = new Date()) => {
+    const p = Object.fromEntries(zfmt.formatToParts(d).map(x => [x.type, x.value]));
+    return { date: `${p.year}-${p.month}-${p.day}`, sec: +p.hour * 3600 + +p.minute * 60 + +p.second + d.getMilliseconds() / 1000 };
+  };
+  const nowSec = () => zoned().sec, today = () => zoned().date;
+  // whole days from today (venue time) to an ISO date: countdowns aim at the event day, not today's clock
+  const daysTo = iso => { if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return 0; const [y, m, d] = iso.split('-').map(Number), [a, b, c] = zoned().date.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(a, b - 1, c)) / 864e5); };
   const min = t => +t.slice(0, 2) * 60 + +t.slice(3);
   const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
   const clock = t => { const m = min(t), h = Math.floor(m / 60) % 12 || 12; return [`${h}:${String(m % 60).padStart(2, '0')}`, m < 720 ? 'AM' : 'PM']; };
@@ -175,5 +185,5 @@ const Live = (() => {
   };
   // who can still win: entries, minus past winners when each person wins once
   const pool = s => { if (!s.raffle.unique) return s.raffle.names; const won = new Set(s.raffle.drawn.map(x => x.toLowerCase())); return s.raffle.names.filter(x => !won.has(x.toLowerCase())); };
-  return { clean, open, assets, media, times, seq, pool, min, hm, range, clock, hhmm };
+  return { clean, open, assets, media, times, seq, pool, min, hm, range, clock, hhmm, TZ, nowSec, today, daysTo };
 })();

@@ -167,11 +167,11 @@
     return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`;
   };
   function paintClocks() {
-    const s = slides[i], now = new Date();
+    // venue time (Manila) on the event's own date: the day before, it counts the hours to the start; on the day, to the minute
+    const s = slides[i], now = Live.nowSec() - Live.daysTo(prog?.date) * 86400;
     s.querySelectorAll('[data-count-to]').forEach(el => {
       const t = startOf(el.dataset.countTo); if (!t) return;
-      const at = new Date(now); at.setHours(+t.slice(0, 2), +t.slice(3), 0, 0);
-      const left = (at - now) / 1000;
+      const left = Live.min(t) * 60 - now;
       el.textContent = left < -3600 ? Live.clock(t).join(' ') : fmt(left); el.classList.toggle('last', left < 60 && left > -3600);
     });
     s.querySelectorAll('.clock[data-secs]').forEach(el => {
@@ -392,7 +392,7 @@
       const until = hold.querySelector('.hu');
       const paint = () => {
         if (!s.hold.until) { until.textContent = ''; return; }
-        const now = new Date(), left = Live.min(s.hold.until) * 60 - (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds());
+        const left = Live.min(s.hold.until) * 60 - Live.nowSec();
         const [c, ap] = Live.clock(s.hold.until);
         until.textContent = left > 0 && left < 6 * 3600 ? `Back at ${c} ${ap} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : `Back at ${c} ${ap}`;
       };
