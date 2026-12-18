@@ -337,4 +337,4 @@ html[data-scene] .sc-lights .fps { display: none; } html[data-scene="finale"] .s
 #deck > section.close .alf { bottom: calc(24px - var(--ey, 0px)); }
 
 /* the cover opening's light (build/opening.js): one WebGL layer over the stage, the whole window */
-#opening { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; display: none; }
+#opening { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; } /* opening.js puts it between the sky and the deck */
