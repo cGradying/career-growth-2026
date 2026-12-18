@@ -10,6 +10,10 @@
   const hold = document.getElementById('hold'), banner = document.getElementById('banner'), black = document.getElementById('black'), stageMedia = document.getElementById('stage-media');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const qs = new URLSearchParams(location.search);
+  // a newer build of the website: picked up quietly on the next slide change (same slide, same live state), so an open
+  // tab or the offline copy never stays on an old version
+  const BUILD = new URL(document.currentScript?.src || location.href).searchParams.get('v');
+  let stale = false;
   const PREVIEW = qs.has('preview'); // the admin's muted mirror
   const STATIC_SLIDE = PREVIEW && qs.has('slide') ? parseInt(qs.get('slide'), 10) : null;
   if (PREVIEW) document.documentElement.classList.add('preview');
@@ -40,6 +44,7 @@
     n = Math.max(0, Math.min(slides.length - 1, n));
     if (intro()) Chapter.skip(); // a jump during a chapter intro lands the intro first
     if (ready && n === i) return; // already here: keep its reveal state and running clocks
+    if (stale && ready && !editing) { history.replaceState(null, '', `#${n + 1}`); location.reload(); return; }
     const turn = () => {
       slides[i].classList.remove('on');
       i = n;
@@ -183,6 +188,11 @@
     });
   }
   setInterval(paintClocks, 250);
+  const checkVersion = () => fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(j => {
+    if (!j || !BUILD || String(j.v) === BUILD) return;
+    stale = true; if (PREVIEW) location.reload(); // the admin's muted mirrors just reload
+  }).catch(() => {});
+  setTimeout(checkVersion, 4000); setInterval(checkVersion, 60000);
 
   // in the background: keep the screen awake while the deck shows, and catch up the moment it is visible again
   // (browsers stop animation frames and slow timers for hidden pages; clocks count from real time, so a repaint is enough)
