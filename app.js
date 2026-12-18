@@ -29,7 +29,16 @@
     // how far the window reaches past the 16:9 stage on each side, in stage px: overlays (intro, hold, media) use it to fill the real screen
     deck.style.setProperty('--ex', Math.max(0, (w / scale - 1920) / 2) + 'px'); deck.style.setProperty('--ey', Math.max(0, (h / scale - 1080) / 2) + 'px');
   };
-  addEventListener('resize', fit); fit();
+  addEventListener('resize', () => {
+    fit();
+    if (typeof Ribbons !== 'undefined' && slides[i]) Ribbons.measure(slides[i]);
+  }); fit();
+  document.fonts?.ready.then(() => {
+    if (typeof Ribbons !== 'undefined' && slides[i]) Ribbons.measure(slides[i]);
+  });
+  addEventListener('load', () => {
+    if (typeof Ribbons !== 'undefined' && slides[i]) Ribbons.measure(slides[i]);
+  });
 
   // fragments: numbered ones first (lowest first), then file order; one number is one click
   const idx = f => (f.dataset.fragmentIndex === undefined ? Infinity : +f.dataset.fragmentIndex);
@@ -63,6 +72,10 @@
       // the cover plays its 20 s opening when you step forward onto it (opening.js); going back shows it finished (after the mood: it measures the sky)
       if (typeof Opening !== 'undefined') { if (slides[i].matches('.cover') && !revealAll && !calm.matches) Opening.play(slides[i]); else Opening.stop(); }
       if (typeof Egress !== 'undefined') { if (slides[i].matches('.close')) Egress.play(slides[i]); else Egress.stop(); }
+      if (typeof Ribbons !== 'undefined') {
+        if (!slides[i].matches('.close') && slides[i].querySelector('.tier, .logos .rb')) Ribbons.play(slides[i]);
+        else if (!slides[i].matches('.close')) Ribbons.stop();
+      }
       const p = seq.indexOf(i) + 1;
       bar.style.width = `${(Math.max(p, 1) / seq.length) * 100}%`;
       count.textContent = p ? `${p} / ${seq.length}` : `${i + 1} · off the run`;

@@ -257,13 +257,13 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .eg-vf.br { bottom: 34px; right: 40px; border-width: 0 3px 3px 0; }
 
 /* Anchored sponsors + partners + Alf now live INSIDE .eg-cam so the 3D camera can fly right across them! */
-.eg-lower { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 0 120px 158px; box-sizing: border-box; transition: opacity 0.45s var(--out); }
+.eg-lower { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; width: 100%; display: flex; flex-direction: column; align-items: center; padding: 0 56px 158px; box-sizing: border-box; transition: opacity 0.45s var(--out); }
 .close.eg-reel-on .eg-lower { opacity: 0; pointer-events: none; }
 .close.eg-sponsor-zoom .eg-lower { opacity: 1; }
 .close.eg-intro-on .eg-lower, .close.eg-intro-on .alf { transition: none; }
 .close .alf { position: absolute; right: 24px; bottom: 18px; height: 240px; z-index: 5; transition: opacity 0.45s var(--out); }
 .close.eg-reel-on .alf, .close.eg-sponsor-zoom .alf { opacity: 0; }
-/* Keep ribbons/logos crisp (preserving swallowtail V-notches!) without re-triggering entry animations after the one-time intro finishes */
+/* Keep ribbons/logos crisp without re-triggering entry animations after the one-time intro finishes */
 .close.eg-looping .logos > p, .close.eg-looping .tg .rb, .close.eg-looping .tg img, .close.eg-looping .pt-strip { animation: none !important; opacity: 1 !important; transform: none !important; }
 .close.eg-looping .career > span { animation: none !important; background-position: 0% 0 !important; }
 .close.eg-looping .alf { animation: none !important; }
@@ -278,10 +278,10 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 
 .thanks { font: 700 48px/1.18 var(--mont); color: var(--ice); margin-top: 22px; text-wrap: balance; max-width: 1320px; }
 .follow { font: 600 30px/1.2 var(--mont); color: var(--light); margin-top: 14px; text-shadow: 0 2px 14px rgba(8, 0, 26, 0.8); }
-.close .logos { position: relative; margin-top: 0; padding: 16px 46px 20px; border-radius: 30px; background: rgba(16, 4, 40, 0.84); border: 1.5px solid rgba(224, 170, 255, 0.34); box-shadow: 0 20px 48px rgba(8, 0, 26, 0.45); transition: border-color 0.45s var(--out), box-shadow 0.45s var(--out); }
-.close .logos::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(106deg, transparent 36%, rgba(255, 224, 140, 0.08) 44%, rgba(255, 255, 255, 0.22) 50%, rgba(224, 170, 255, 0.08) 56%, transparent 64%) 140% 0 / 260% 100% no-repeat; mix-blend-mode: plus-lighter; }
-.close .logos > p { font-size: 24px; }
-.close .logos > div { margin-top: 14px; gap: 58px; }
+.close .logos { position: relative; margin-top: 0; padding: 24px 42px 22px; border-radius: 30px; background: rgba(16, 4, 40, 0.84); border: 1.5px solid rgba(224, 170, 255, 0.34); box-shadow: 0 20px 48px rgba(8, 0, 26, 0.45); transition: border-color 0.45s var(--out), box-shadow 0.45s var(--out); }
+.close .logos::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; background: linear-gradient(106deg, transparent 38%, rgba(255, 224, 140, 0.05) 45%, rgba(255, 255, 255, 0.14) 50%, rgba(224, 170, 255, 0.05) 55%, transparent 62%) 140% 0 / 260% 100% no-repeat; mix-blend-mode: plus-lighter; }
+.close .logos > p { position: relative; z-index: 1; font-size: 24px; }
+.close .logos > div { position: relative; z-index: 1; margin-top: 22px; gap: 0; }
 .close .logos img { height: 60px; max-width: 230px; }
 .close .pt-strip { position: relative; margin-top: 16px; }
 .close .brand { display: none; }
@@ -413,57 +413,69 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .t-inkind { --r1: #F7E8FF; --r2: #E0AAFF; --r3: #C77DFF; --r4: #7B2CBF; --r5: #3C096C; --rt: #240046; --g: 2; }
 .tier, .tg { --satin: linear-gradient(180deg, var(--r4) 0%, var(--r2) 13%, var(--r1) 30%, var(--r2) 46%, var(--r3) 66%, var(--r3) 80%, var(--r4) 100%); }
 
-/* partner slide: a sash with a bow sits above the logo; the logo, name and time keep their own space below it */
-.partner { padding: 60px 160px 230px; }
+/* partner slide: a flowing WebGL2 metallic silk ribbon & twin-loop bow crowns the logo (ribbons.js); graceful satin fallback when canvas is absent */
+.partner { padding: 72px 160px 210px; }
 .partner .logo { height: 320px; }
 .partner .lg { max-height: 270px; }
 .partner .who { margin-top: 34px; }
 .partner .when { margin-top: 36px; }
-.tier { position: relative; padding-top: 50px; margin-bottom: 26px; }
-.tier .band { position: relative; z-index: 1; display: grid; place-items: center; height: 100px; padding: 0 92px; overflow: hidden;
-  background: var(--satin); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 20px 44px rgba(8, 0, 26, 0.55);
-  font: 900 52px/1 var(--mont); letter-spacing: 0.14em; text-transform: uppercase; color: var(--rt); text-shadow: 0 2px 0 rgba(255, 255, 255, 0.5); white-space: nowrap; }
-.tier .band span { display: block; margin-right: -0.14em; padding-top: 0.04em; }
-/* hems: two fine stitched lines just inside the edges */
-.tier .band::before { content: ''; position: absolute; inset: 9px 0; border-block: 2px dashed color-mix(in srgb, var(--r5) 45%, transparent); pointer-events: none; }
-/* the sheen: a soft white blade parked off the right edge until it sweeps */
+.tier { position: relative; padding-top: 72px; margin-bottom: 34px; isolation: isolate; }
+.tier .band { position: relative; z-index: 1; display: grid; place-items: center; height: 96px; padding: 0 96px; overflow: hidden; border-radius: 999px;
+  background: var(--satin); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 18px 42px rgba(8, 0, 26, 0.5);
+  font: 900 48px/1 var(--mont); letter-spacing: 0.16em; text-transform: uppercase; color: var(--rt); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.62); white-space: nowrap; }
+.tier .band span { display: block; margin-right: -0.16em; padding-top: 0.04em; }
+/* soft diagonal sheen on the CSS fallback band */
 .tier .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(104deg, transparent 38%, rgba(255, 255, 255, 0.12) 45%, rgba(255, 255, 255, 0.6) 50%, rgba(255, 255, 255, 0.12) 55%, transparent 62%) 0% 0 / 260% 100% no-repeat; mix-blend-mode: plus-lighter; }
-/* folded tails behind the ends, V-notched, with the crease where they tuck under the band */
-.tier .tail { position: absolute; top: 74px; width: 132px; height: 100px; background: linear-gradient(180deg, var(--r5) 0%, var(--r4) 16%, var(--r3) 42%, var(--r4) 78%, var(--r5) 100%); filter: drop-shadow(0 14px 18px rgba(8, 0, 26, 0.5)); }
-.tier .tail::after { content: ''; position: absolute; top: 76px; width: 36px; height: 24px; background: var(--r5); }
-.tier .tail.l { left: -96px; transform-origin: 100% 50%; clip-path: polygon(0 0, 100% 0, 100% 76px, 96px 100%, 0 100%, 30px 50%); }
+/* folded tails behind the ends (CSS fallback only — hidden once WebGL2 silk takes over) */
+.tier .tail { position: absolute; top: 96px; width: 132px; height: 96px; background: linear-gradient(180deg, var(--r5) 0%, var(--r4) 16%, var(--r3) 42%, var(--r4) 78%, var(--r5) 100%); filter: drop-shadow(0 14px 18px rgba(8, 0, 26, 0.5)); }
+.tier .tail::after { content: ''; position: absolute; top: 72px; width: 36px; height: 24px; background: var(--r5); }
+.tier .tail.l { left: -96px; transform-origin: 100% 50%; clip-path: polygon(0 0, 100% 0, 100% 72px, 96px 100%, 0 100%, 30px 50%); }
 .tier .tail.l::after { left: 96px; clip-path: polygon(0 0, 100% 0, 0 100%); }
-.tier .tail.r { right: -96px; transform-origin: 0 50%; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 36px 100%, 0 76px); }
+.tier .tail.r { right: -96px; transform-origin: 0 50%; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 50%, 100% 100%, 36px 100%, 0 72px); }
 .tier .tail.r::after { left: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
-.tier .bow { position: absolute; z-index: 2; left: 50%; top: -18px; width: 236px; height: auto; margin-left: -118px; overflow: visible; filter: drop-shadow(0 8px 10px rgba(8, 0, 26, 0.55)); }
+.tier .bow { position: absolute; z-index: 2; left: 50%; top: 4px; width: 236px; height: auto; margin-left: -118px; overflow: visible; filter: drop-shadow(0 8px 10px rgba(8, 0, 26, 0.55)); }
 .bow .bk { stroke: var(--r4); } .bow .bf { stroke: var(--r2); }
 .bow .kn { fill: var(--r3); stroke: var(--r4); stroke-width: 5; }
+/* Live WebGL2 / Canvas 2D flowing silk hero ribbon replaces static CSS plate, dashed edges, tails, and stroked SVG bow */
+.tier.has-rb-gl .band { background: none; box-shadow: none; overflow: visible; color: #1C0338; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.64), 0 0 16px rgba(255, 255, 255, 0.24); }
+.tier.has-rb-gl .band::before, .tier.has-rb-gl .band::after, .tier.has-rb-gl .tail, .tier.has-rb-gl .bow { display: none; }
+.rb-gl { position: absolute; pointer-events: none; z-index: 0; }
 
-/* lunch and egress: the logo row grouped by tier, gold first and largest, each group under a small ribbon */
-.logos > div { gap: 0; align-items: flex-start; margin-top: 22px; }
-.tg { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 0 42px; }
-.tg + .tg { border-left: 1.5px solid rgba(224, 170, 255, 0.3); }
+/* lunch and egress: the logo row grouped by tier, gold first and largest, each group under a flowing metallic silk ribbon */
+.logos { position: relative; isolation: isolate; }
+.logos > p { position: relative; z-index: 1; }
+.logos > div { position: relative; z-index: 1; gap: 0; align-items: flex-start; margin-top: 28px; }
+.tg { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 0 34px; }
+.tg.t-silver, .tg.t-inkind { min-width: 392px; padding: 0 32px; }
+.tg + .tg { border-left: 1.5px solid rgba(224, 170, 255, 0.26); }
 .tg > div { display: flex; align-items: center; justify-content: center; gap: 46px; height: 104px; }
 .logos .tg img { height: 64px; max-width: 220px; }
 .logos .t-gold img { height: 92px; max-width: 300px; }
 .logos .t-gold img[src*="aws"] { height: 104px; }
-.rb { font: 800 30px/1 var(--mont); letter-spacing: 0.2em; text-transform: uppercase; color: var(--rt); padding: 10px 34px 9px; white-space: nowrap; background: var(--satin); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); }
-.close .logos > div { margin-top: 18px; }
+.rb { position: relative; z-index: 1; font: 800 26px/1 var(--mont); letter-spacing: 0.18em; text-transform: uppercase; color: #1C0338; padding: 10px 22px 9px; white-space: nowrap; background: var(--satin); border-radius: 999px; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.56);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%); }
+/* Once the flowing silk ribbon canvas mounts inside .logos, remove the flat CSS plate completely so only silk & crisp lettering show */
+.logos.has-rb-gl .rb { background: none !important; clip-path: none !important; border-radius: 0; box-shadow: none; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.62), 0 0 14px rgba(255, 255, 255, 0.26); }
+.close .logos > div { margin-top: 24px; gap: 0; }
+.close .tg { gap: 28px; padding: 0 32px; }
+.close .tg.t-silver, .close .tg.t-inkind { min-width: 378px; padding: 0 28px; }
+.close .tg > div { height: 94px; }
+.close .logos .rb { font-size: 25px; padding: 9px 20px 8px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* the sash unfurls from the centre, the tails tuck out from behind it, the bow pops on, then one sheen; the sheen comes back every 6 s */
-  section.on .tier .band { animation: tier-unfurl 0.8s 0.2s var(--out) both; }
-  section.on .tier .band span { animation: tier-in 0.6s 0.62s var(--out) both; }
-  section.on .tier .tail.l { animation: tier-tail-l 0.5s 0.78s var(--out) both; }
-  section.on .tier .tail.r { animation: tier-tail-r 0.5s 0.78s var(--out) both; }
-  section.on .tier .bow { animation: tier-bow 0.8s 1s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-  section.on .tier .band::after { animation: tier-sheen 6s 1.6s ease-in-out infinite; }
+  /* fallback CSS ribbon arrivals (only visible if .has-rb-gl is not mounted) */
+  section.on .tier:not(.has-rb-gl) .band { animation: tier-unfurl 0.8s 0.2s var(--out) both; }
+  section.on .tier .band span { animation: tier-in 0.7s 0.35s var(--out) both; }
+  section.on .tier:not(.has-rb-gl) .tail.l { animation: tier-tail-l 0.5s 0.78s var(--out) both; }
+  section.on .tier:not(.has-rb-gl) .tail.r { animation: tier-tail-r 0.5s 0.78s var(--out) both; }
+  section.on .tier:not(.has-rb-gl) .bow { animation: tier-bow 0.8s 1s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  section.on .tier:not(.has-rb-gl) .band::after { animation: tier-sheen 6s 1.6s ease-in-out infinite; }
 
-  /* logo rows: the header first, then tier by tier, the ribbon swipes on and its logos follow */
+  /* logo rows: the header first, then tier by tier; with live silk, the text fades cleanly onto its unfurling ribbon */
   section.on .logos { animation: none; }
   section.on .logos > p { animation: tier-in 0.7s 0.4s var(--out) both; }
-  section.on .tg .rb { animation: tier-swipe 0.55s calc(0.6s + var(--g, 0) * 0.4s) var(--out) both; }
+  section.on .logos:not(.has-rb-gl) .tg .rb { animation: tier-swipe 0.55s calc(0.6s + var(--g, 0) * 0.4s) var(--out) both; }
+  section.on .logos.has-rb-gl .tg .rb { animation: tier-in 0.65s calc(0.35s + var(--g, 0) * 0.2s) var(--out) both; }
   section.on .tg img { animation: tier-in 0.7s calc(0.78s + var(--g, 0) * 0.4s + var(--k, 0) * 0.12s) var(--out) both; }
   .tg img:nth-child(2) { --k: 1; } .tg img:nth-child(3) { --k: 2; }
 }

@@ -132,6 +132,7 @@ window.Egress = (() => {
     if (pA) anchors.partners = pA;
     camEl.style.transform = prev;
     if (sec.className !== prevSec) sec.className = prevSec;
+    if (typeof Ribbons !== 'undefined') Ribbons.measure(sec);
   }
 
   function routePoint(r, u) {
@@ -264,6 +265,10 @@ window.Egress = (() => {
     }
     if (progFill) progFill.style.transform = `scaleX(${(ms / LOOP_MS).toFixed(4)})`;
     drawCanvas(ms, shot, staticOnly, LOOP_MS);
+    if (typeof Ribbons !== 'undefined' && sec) {
+      const phi = ((ms % LOOP_MS) / LOOP_MS) * TAU;
+      Ribbons.syncEgress(sec, { phi, introP: 1, staticOnly, isSponsor: shot === 6 });
+    }
   }
 
   // One-time seamless entry intro (0 -> 5.6s): lands smoothly at loopCamera(5, 0, 0, 0) = exact flat identity!
@@ -295,6 +300,11 @@ window.Egress = (() => {
     }
     if (progFill) progFill.style.transform = `scaleX(0)`;
     drawCanvas(ms, 5, false, LOOP_MS, clamp(u * 1.4));
+    if (typeof Ribbons !== 'undefined' && sec) {
+      const phi = ((ms % LOOP_MS) / LOOP_MS) * TAU;
+      const introP = easeOut(clamp((ms - 900) / 2600));
+      Ribbons.syncEgress(sec, { phi, introP, staticOnly: false, isSponsor: false });
+    }
   }
 
   function clearIntroInlineStyles() {
@@ -478,6 +488,7 @@ window.Egress = (() => {
 
   function stop() {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (typeof Ribbons !== 'undefined' && sec) Ribbons.stop(sec);
   }
 
   function seek(ms, targetPhase = 'loop') {
