@@ -6,6 +6,7 @@
   const slides = [...deck.querySelectorAll(':scope > section')];
   const bar = document.querySelector('#bar i'), count = document.getElementById('count');
   const notes = document.getElementById('notes'), help = document.getElementById('help');
+  const impactEl = document.getElementById('impact');
   const hold = document.getElementById('hold'), banner = document.getElementById('banner'), black = document.getElementById('black'), stageMedia = document.getElementById('stage-media');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const qs = new URLSearchParams(location.search);
@@ -45,6 +46,7 @@
       frags(i).forEach(f => { f.classList.toggle('visible', revealAll); if (!revealAll) delete f.dataset.end; });
       slides[i].classList.add('on');
       fitSide(slides[i]);
+      impact(slides[i]);
       fitTitles(slides[i]);
       document.documentElement.dataset.mood = (cur?.sky?.mood && cur.sky.mood !== 'auto') ? cur.sky.mood : (slides[i].dataset.mood || 'mid');
       document.documentElement.dataset.scene = (cur?.sky?.scene && cur.sky.scene !== 'auto') ? cur.sky.scene : (slides[i].dataset.scene || 'parol');
@@ -110,6 +112,22 @@
     o.type = type; o.frequency.value = hz;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + secs);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + secs);
+  }
+
+  // ---------- impact frame: as a slide's title lands, a stylised hit of light on it (site.css #impact) ----------
+  let impactT = 0;
+  function impact(sec) {
+    clearTimeout(impactT);
+    if (!impactEl || PREVIEW || editing || calm.matches || sec.matches('.madgab, .cover, .soon')) return;
+    const t = sec.querySelector('.tt, .disp, .mark'); if (!t || t.closest('.card, aside')) return;
+    impactT = setTimeout(() => {
+      if (!sec.classList.contains('on') || document.hidden) return;
+      const r = t.getBoundingClientRect();
+      impactEl.style.setProperty('--ix', `${Math.round(r.left + r.width / 2)}px`);
+      impactEl.style.setProperty('--iy', `${Math.round(r.top + r.height / 2)}px`);
+      impactEl.style.setProperty('--ir', `${Math.round(Math.random() * 40 - 20)}deg`);
+      impactEl.classList.remove('hit'); void impactEl.offsetWidth; impactEl.classList.add('hit');
+    }, t.matches('.disp') ? 380 : 470); // a display title's first letters land / a title's flash front is mid-crossing
   }
 
   // ---------- the gift unwraps: sparkles out of the box, a bright chime ----------
