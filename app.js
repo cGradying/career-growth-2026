@@ -41,6 +41,7 @@
       i = n;
       frags(i).forEach(f => { f.classList.toggle('visible', revealAll); if (!revealAll) delete f.dataset.end; });
       slides[i].classList.add('on');
+      fitSide(slides[i]);
       document.documentElement.dataset.mood = (cur?.sky?.mood && cur.sky.mood !== 'auto') ? cur.sky.mood : (slides[i].dataset.mood || 'mid');
       document.documentElement.dataset.scene = (cur?.sky?.scene && cur.sky.scene !== 'auto') ? cur.sky.scene : (slides[i].dataset.scene || 'parol');
       slides[i].querySelectorAll('img').forEach(im => { im.loading = 'eager'; });
@@ -108,8 +109,27 @@
   // ---------- the gift unwraps: sparkles out of the box, a bright chime ----------
   function unwrap(sec) {
     const r = sec.querySelector('.gift')?.getBoundingClientRect();
-    if (r && typeof Sky !== 'undefined') setTimeout(() => Sky.burst(r.left + r.width / 2, r.top + r.height * 0.45, 140), 380);
-    [523, 659, 784, 1047].forEach((hz, k) => setTimeout(() => tone(hz, 0.5, 0.05, 'sine'), 380 + k * 90));
+    // 0-0.45 s the box winds up (deck.css), then it bursts: sparkles, a push through the snow, a gust, a shooting star, a chime
+    [0, 110, 220, 330].forEach((t, k) => setTimeout(() => tone(180 + k * 40, 0.09, 0.035, 'triangle'), t));
+    if (r && typeof Sky !== 'undefined') {
+      const cx = r.left + r.width / 2, cy = r.top + r.height * 0.45;
+      setTimeout(() => { Sky.burst(cx, cy, 220); Sky.warp(1100, { cx, cy }); }, 450);
+      setTimeout(() => Sky.gust(), 700);
+      setTimeout(() => Sky.shootingStar(), 1700);
+    }
+    setTimeout(() => tone(98, 0.6, 0.09, 'sine'), 450);
+    [523, 659, 784, 1047, 1319].forEach((hz, k) => setTimeout(() => tone(hz, 0.55, 0.05, 'sine'), 470 + k * 85));
+  }
+
+  // a long prize or winner name shrinks to fit the raffle slide instead of running off it (stage px, before the scale)
+  function fitSide(sec) {
+    const side = sec?.matches('.raffle') && sec.querySelector('.side'); if (!side || !side.offsetHeight) return;
+    const els = [side.querySelector('.wn'), side.querySelector('.prize')], min = e => (e.matches('.wn') ? 54 : 34);
+    els.forEach(e => { e.style.fontSize = ''; });
+    for (let k = 0; k < 40 && side.offsetHeight > 940; k++) {
+      const e = els.find(e => parseFloat(getComputedStyle(e).fontSize) > min(e)); if (!e) break;
+      e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) - 4 + 'px';
+    }
   }
 
   // ---------- clocks: countdowns to a segment's live start time, and click-started timers ----------
@@ -174,7 +194,7 @@
     const ticks = setInterval(() => tone(1200, 0.03, 0.03), 140);
     setTimeout(() => {
       clearInterval(ticks); spinning = false;
-      const w = sec.querySelector('.winner'); w.querySelector('.wn').textContent = who; w.classList.add('on');
+      const w = sec.querySelector('.winner'); w.querySelector('.wn').textContent = who; w.classList.add('on'); fitSide(sec);
       if (sec.classList.contains('on')) {
         const r = w.getBoundingClientRect(); if (typeof Sky !== 'undefined') Sky.burst(r.left + r.width / 2, r.top, 160);
         [784, 988, 1175, 1568].forEach((hz, n) => setTimeout(() => tone(hz, 0.4, 0.05, 'triangle'), n * 110));
@@ -315,6 +335,7 @@
       seq = Live.seq(prog, s);
       if (!seq.length) seq = slides.map((_, n) => n);
       for (const [el, d] of defaults) el.textContent = Object.hasOwn(s.edits, el.dataset.edit) ? s.edits[el.dataset.edit] : d;
+      fitSide(slides[i]);
       for (const g of prog.segments) {
         const [a, b] = Live.times(prog, s, g), [c, ap] = Live.clock(a);
         deck.querySelectorAll(`[data-seg-time="${g.id}"]`).forEach(el => { el.textContent = Live.range(a, b); });

@@ -297,7 +297,6 @@ html.preview body { cursor: default; }
 .sc-lamp { width: 3.4vw; }
 .sc-parol { width: 5.6vw; }
 .sc-parol.r { width: 4.6vw; }
-#sky .sk-mtn { height: calc(18 * var(--u)); opacity: 0.3; }
 #sky .sk-branch { height: calc(30 * var(--u)); }
 
 /* ---------- efficiency (client: "not laggy"): glows stay still, twinkles are opacity only, each scenery piece paints on its own layer ---------- */

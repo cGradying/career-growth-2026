@@ -154,16 +154,10 @@
 #chapter[data-ch="highlights"] .ch-art { background-image: url(assets/key-town.webp); }
 #chapter[data-ch="tech"] .ch-art { background-image: url(assets/key-city.webp); }
 #chapter[data-ch="finale"] .ch-art { background-image: url(assets/key-finale.webp); }
-  background-repeat: no-repeat; background-color: #1c0848; }
-#chapter[data-ch="talks"] .ch-art { background-image: url(scenes/cabin.svg), url(assets/mtn.webp), radial-gradient(circle at 50% 30%, #6a35c0, #2a0b5c 60%, #160433); background-size: 86% auto, 190% auto, cover; background-position: 50% 92%, 50% 74%, center; }
-#chapter[data-ch="afternoon"] .ch-art { background-image: url(scenes/village.svg), url(assets/mtn.webp), radial-gradient(circle at 50% 30%, #6a35c0, #2a0b5c 60%, #160433); background-size: 250% auto, 190% auto, cover; background-position: 56% 90%, 50% 70%, center; }
-#chapter[data-ch="highlights"] .ch-art { background-image: url(scenes/tree.svg), url(scenes/village.svg), url(assets/mtn.webp), radial-gradient(circle at 50% 30%, #6a35c0, #2a0b5c 60%, #160433); background-size: 34% auto, 230% auto, 190% auto, cover; background-position: 26% 92%, 30% 96%, 50% 70%, center; }
-#chapter[data-ch="tech"] .ch-art { background-image: url(scenes/city.svg), url(assets/mtn.webp), radial-gradient(circle at 50% 30%, #6a35c0, #2a0b5c 60%, #160433); background-size: 260% auto, 190% auto, cover; background-position: 52% 86%, 50% 66%, center; }
-#chapter[data-ch="finale"] .ch-art { background-image: url(scenes/parol.svg), url(scenes/city.svg), url(assets/mtn.webp), radial-gradient(circle at 50% 30%, #6a35c0, #2a0b5c 60%, #160433); background-size: 30% auto, 240% auto, 190% auto, cover; background-position: 50% 6%, 50% 90%, 50% 68%, center; }
 
 /* new depth: a far mountain range behind every set, low and dimmed so it never sits behind a title,
    and a snowy branch framing the top corner on the cabin and lake sets */
-#sky .sk-mtn { left: -12vw; right: -12vw; bottom: calc(19 * var(--u)); height: calc(23 * var(--u)); background: url(assets/mtn.webp) center bottom / auto 100% repeat-x; opacity: 0.5; filter: brightness(0.72) saturate(0.9); transition: opacity 1.6s ease; }
-html[data-mood="quiet"] #sky .sk-mtn { opacity: 0.3; }
+#sky .sk-mtn { left: -12vw; right: -12vw; bottom: calc(19 * var(--u)); height: calc(23 * var(--u)); background: url(assets/range.webp) center bottom / auto 100% repeat-x; opacity: 0.62; transition: opacity 1.6s ease; }
+html[data-mood="quiet"] #sky .sk-mtn { opacity: 0.42; }
 #sky .sk-branch { left: -3vw; top: calc(-5 * var(--u)); height: calc(46 * var(--u)); aspect-ratio: 885 / 792; background: url(assets/branch.webp) left top / contain no-repeat; opacity: 0; transform: translate(-6%, -6%); transition: opacity 1.4s ease, transform 1.8s cubic-bezier(0.16, 1, 0.3, 1); filter: drop-shadow(0 18px 30px rgba(8, 0, 26, 0.55)); }
 html[data-scene="cabin"] #sky .sk-branch, html[data-scene="lake"] #sky .sk-branch { opacity: 1; transform: none; }
