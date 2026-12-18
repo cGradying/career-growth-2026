@@ -1,27 +1,29 @@
 // The cover's 20-second opening, live: one WebGL2 layer over the real deck, driven by one clock.
-// It draws only light (grid, spark, warp, ribbon, the gift, beams, pillar, shockwave, particles); the camera
-// moves the deck's own sky (#sky planes), and the deck's own title, logos and Alf arrive by CSS (deck.css,
-// .cover.op) on the same clock. Every frame is a pure function of t, so a covered window lands on time.
-// Sizes: everything is laid out in stage px (1920×1080) and mapped through the deck's live fit, so it fills
-// any window. Particles land on build/opening-points.js: the title's own pixels, sampled from the cover.
+// One idea carries it: a single line of light. The room floats over an endless grid; the grid rushes into a warp;
+// the warp opens like an iris onto the valley and the line flies out of it; the line draws the gift, wraps it in
+// its ribbon and ties the bow; the gift opens and the line unwinds into the sky; the line writes CAREER GROWTH,
+// letter by letter, shedding sparks, and comes to rest on the hat.
+// The camera moves the deck's own sky (#sky planes); the deck's own logos and title arrive by CSS (deck.css,
+// .cover.op) on the same clock. Every frame is a pure function of t. Stage px (1920×1080) map through the
+// deck's live fit, so it fills any window.
 window.Opening = (() => {
-  const DUR = 20;
+  const DUR = 20, VP = [960, 520]; // the vanishing point: the horizon, the warp, the logos
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, p) => a + (b - a) * p;
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const io3 = p => p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2, out3 = p => 1 - (1 - p) ** 3, in3 = p => p * p * p;
-  const out5 = p => 1 - (1 - p) ** 5, ioS = p => -(Math.cos(Math.PI * p) - 1) / 2;
+  const ioS = p => -(Math.cos(Math.PI * p) - 1) / 2;
   const ICE = [0.92, 0.965, 1], BLUE = [0.26, 0.69, 1], CYAN = [0.22, 0.9, 1], LILAC = [0.78, 0.49, 1], BOW = [0.81, 0.37, 0.97];
 
   let cv, gl, P = {}, buf = {}, ok = null, raf = 0, t0 = 0, sec = null, W = 0, H = 0, dpr = 1;
-  let st = { s: 1, x: 0, y: 0 }, ground = 862, sky = null, seal = [0, 0];
+  let st = { s: 1, x: 0, y: 0 }, ground = 862, sky = null, seal = { rest: [690, 86], c: [960, 86] };
 
-  // ---------- GL ----------
+  // ---------- shaders ----------
   const VS_FULL = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
   const FS_FX = `#version 300 es
 precision highp float; out vec4 o;
-uniform vec2 uRes, uO; uniform float uDpr, uT, uS, uVeil, uGrid, uWash, uRays, uFlash, uPw;
-uniform vec4 uLock, uSpark, uBeam, uOpen, uShock; uniform vec3 uWarp; uniform vec2 uShockA, uWarpC;
+uniform vec2 uRes, uO, uVP; uniform float uDpr, uT, uS, uVeil, uWash, uRays, uFlash, uPw, uIris;
+uniform vec4 uGrid, uLock, uSpark, uBeam, uOpen, uShock; uniform vec3 uWarp; uniform vec2 uShockA;
 const vec3 ICE = vec3(.92,.965,1.), BLUE = vec3(.26,.69,1.), CYAN = vec3(.22,.9,1.), LILAC = vec3(.78,.49,1.);
 float h11(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -29,61 +31,66 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.), f.x), f.y); }
 float fbm(vec2 p){ float s = 0., a = .5; for (int k = 0; k < 4; k++){ s += a * vn(p); p *= 2.03; a *= .5; } return s; }
 void main(){
-  vec2 p = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr;
+  vec2 p = vec2(gl_FragCoord.x, uRes.y * uDpr - gl_FragCoord.y) / uDpr, q = (p - uO) / uS;
   vec3 C = vec3(0.); float A = 0.; vec3 L = vec3(0.);
-  // the lockup: the night dims and a fine grid draws out from the centre, a cross on every node
-  if (uVeil > 0.) {
-    vec2 q = (p - uO) / uS; float r = length(q - vec2(960., 520.));
-    float rev = smoothstep(uGrid * 1500., uGrid * 1500. - 260., r);
-    vec2 g = abs(fract(q / 120. + .5) - .5) * 120.;
-    float line = (1. - smoothstep(0., 1.1 / uS, min(g.x, g.y))) * .07;
-    float node = (1. - smoothstep(0., 1.4 / uS, min(g.x, g.y))) * step(max(g.x, g.y), 8.) * .6;
-    C = vec3(.025, .008, .07) * uVeil; A = uVeil;
-    L += ICE * (line + node) * rev * uVeil * (1. - smoothstep(700., 1500., r));
+  // the night dims; an endless grid, floor and ceiling, recedes to a glowing horizon and rolls in slow waves
+  if (uVeil > 0.) { C = vec3(.02, .006, .06) * uVeil; A = uVeil; }
+  if (uGrid.x > 0.) {
+    float dy = q.y - uVP.y, ady = abs(dy);
+    if (ady > 1.5) {
+      float z = (dy > 0. ? 300. : 520.) * 900. / ady, x = (q.x - uVP.x) * z / 900.;
+      float wob = sin(x * .0016 + uT * .9) * 40. * smoothstep(400., 4000., z);
+      vec2 g = vec2((x + wob) / 150., (z + uGrid.y) / 150.), fw = fwidth(g) * 1.2;
+      vec2 d = abs(fract(g + .5) - .5) / max(fw, 1e-4);
+      float lx = 1. - min(d.x, 1.), lz = (1. - min(d.y, 1.)) * (1. - smoothstep(.6, 1.6, uGrid.z)); // cross lines melt at speed
+      float node = (1. - min(max(d.x, d.y) / 2.2, 1.)) * (1. - smoothstep(.6, 1.6, uGrid.z));
+      float wave = .5 + .5 * sin(z * .0035 - uT * 2.2 + x * .0011);
+      float fog = exp(-z / 5600.) * smoothstep(2., 50., ady), side = dy > 0. ? 1. : .38;
+      vec3 gc = mix(BLUE, LILAC, .5 + .5 * sin(z * .0011 + uT * .5));
+      L += (gc * max(lx, lz) * (.35 + .65 * wave) + ICE * node * 1.2 + ICE * lx * uGrid.z * .5) * fog * side * uGrid.x;
+    }
+    L += ((BLUE * .55 + ICE * .35) * exp(-ady / 16.) + LILAC * .2 * exp(-ady / 130.)) * uGrid.x;
   }
   if (uLock.w > 0.) { float d = abs(length(p - uLock.xy) - uLock.z) / uS; L += (ICE * exp(-d * d / 4.) + BLUE * .45 * exp(-d * d / 260.)) * uLock.w; }
-  // the warp: streaks of light tunnelling past, a blue core, nebulae in the aurora's colours
+  // the warp, from the same vanishing point; it opens like an iris onto the valley
   if (uWarp.x > 0.) {
-    vec2 d = (p - uWarpC) / uS; float r = length(d), an = atan(d.y, d.x);
-    vec3 col = mix(vec3(.16, .34, .86), vec3(.02, .008, .1), smoothstep(0., 1150., r));
+    vec2 d = q - uVP; float r = length(d), an = atan(d.y, d.x);
+    vec3 col = mix(vec3(.15, .32, .84), vec3(.02, .008, .1), smoothstep(0., 1150., r));
     col += vec3(.12, .05, .4) * smoothstep(60., 420., r) * (1. - smoothstep(420., 1150., r)) * .7;
     float n = fbm(vec2(an * 1.6, log(r + 1.) * 2.2 - uWarp.y * 1.4));
     col += (LILAC * .3 * n + CYAN * .12 * (1. - n)) * smoothstep(1400., 160., r);
     float N = 560., u = (an + 3.14159) / 6.28318 * N, bin = floor(u), fa = fract(u);
-    float z = fract(h11(bin) - uWarp.y * .32);
-    float head = 70. / max(z, .03), tail = 70. / min(1.2, z + min(.5, uWarp.z * .03));
+    float z = fract(h11(bin) - uWarp.y * .32), head = 70. / max(z, .03), tail = 70. / min(1.2, z + min(.5, uWarp.z * .03));
     float along = smoothstep(tail, tail + (head - tail) * .3, r) * (1. - smoothstep(head - 2., head, r));
-    float w = 1. - smoothstep(.08, .36, abs(fa - .5));
-    float br = clamp((1. - z) * 1.3, 0., 1.) * clamp(uWarp.z * .6 + .25, 0., 1.);
+    float w = 1. - smoothstep(.08, .36, abs(fa - .5)), br = clamp((1. - z) * 1.3, 0., 1.) * clamp(uWarp.z * .6 + .25, 0., 1.);
     vec3 sc = h11(bin + 3.) < .55 ? ICE : mix(BLUE, LILAC, step(.5, h11(bin + 7.)));
-    col += sc * along * w * br * 1.7;
-    col += ICE * .45 * exp(-r * r / 60000.);
+    col += sc * along * w * br * 1.7 + ICE * .45 * exp(-r * r / 60000.);
     col = mix(col, vec3(.84, .925, 1.), uWash);
-    C = mix(C, col, uWarp.x); A = mix(A, 1., uWarp.x);
+    float hole = uIris > 0. ? smoothstep(uIris - 220., uIris, r) : 1.;
+    C = mix(C, col, uWarp.x * hole); A = mix(A, 1., uWarp.x * hole);
+    if (uIris > 0.) L += (ICE * .8 + BLUE * .6) * exp(-pow((r - uIris) / 26., 2.)) * uWarp.x * (1. - smoothstep(1600., 2300., uIris));
   }
-  // the spark in the aurora: a hot core, a halo, an anamorphic streak, a four-point star
+  // the spark at the end of the grid: a core, a halo, an anamorphic streak, a four-point star
   if (uSpark.z > 0.) {
     vec2 d = (p - uSpark.xy) / uS; float r = length(d), on = uSpark.z, f = uSpark.w;
-    L += ICE * exp(-r * r / pow(5. + 46. * f, 2.)) * on * 1.3 + BLUE * exp(-r / (26. + 220. * f)) * .8 * on;
+    L += ICE * exp(-r * r / pow(5. + 36. * f, 2.)) * on * 1.1 + BLUE * exp(-r / (26. + 160. * f)) * .65 * on;
     L += BLUE * exp(-abs(d.y) / (2.5 + 10. * f)) * exp(-abs(d.x) / (240. + 1300. * f)) * on;
-    L += CYAN * .4 * exp(-abs(d.y) / (6. + 18. * f)) * exp(-abs(d.x) / (90. + 340. * f)) * on;
     float an = atan(d.y, d.x) + uT * .6; L += ICE * pow(abs(cos(an * 2.)), 90.) * exp(-r / (50. + 400. * f)) * on * .9;
   }
-  // light breaking out under the lid: beams fanning up into the night, a halo
+  // light breaking out under the lid
   if (uBeam.z > 0.) {
     vec2 d = (p - uBeam.xy) / uS; float r = length(d), an = atan(-d.y, d.x);
     float up = smoothstep(10., -30., d.y), rays = pow(abs(sin(an * 11. + 1.3)), 16.);
     L += (ICE * .55 + BLUE * .7) * rays * up * exp(-r / (560. * uBeam.z + 1.)) * uBeam.z * smoothstep(0., 60., r);
     L += BLUE * exp(-length(d * vec2(1., 3.2)) / (320. * uBeam.z + 1.)) * uBeam.z * .55;
   }
-  // the open: a pillar of light to the sky, god rays, a glow
+  // the open: a pillar, god rays, a glow; a shockwave across the snow
   if (uOpen.z > 0.) {
     vec2 d = (p - uOpen.xy) / uS; float e = uOpen.z * uOpen.w, x = abs(d.x) / uPw, r = length(d);
-    L += (ICE * exp(-x * x * 7.) * 1.25 + BLUE * exp(-x * x * 1.1) * .45) * e * smoothstep(30., -80., d.y);
-    L += BLUE * exp(-r / 520.) * .5 * e + ICE * exp(-r / 160.) * .85 * e;
+    L += (ICE * exp(-x * x * 7.) * 1.2 + BLUE * exp(-x * x * 1.1) * .42) * e * smoothstep(30., -80., d.y);
+    L += BLUE * exp(-r / 520.) * .45 * e + ICE * exp(-r / 160.) * .8 * e;
     float an = atan(d.y, d.x) + uT * .12; L += (ICE * .6 + BLUE * .4) * pow(abs(sin(an * 9.)), 14.) * exp(-r / 950.) * uRays;
   }
-  // the shockwave across the snow: two rings on the ground plane
   if (uShockA.x + uShockA.y > 0.) {
     vec2 d = (p - uShock.xy) / uS; float rr = length(d * vec2(1., 1. / .13));
     float k = exp(-pow((rr - uShock.z) / (18. + uShock.z * .025), 2.)) * uShockA.x + exp(-pow((rr - uShock.w) / (18. + uShock.w * .025), 2.)) * uShockA.y;
@@ -92,7 +99,7 @@ void main(){
   L += vec3(.93, .965, 1.) * uFlash;
   o = vec4(C + L, A);
 }`;
-  // strips: ribbon, edges, bow, seam. aX is -1..1 across; uMode 0 = light (additive), 1 = solid ribbon
+  // strips: the line, edges, the bow. aX is -1..1 across; uMode 0 = light (additive), 1 = solid satin
   const VS_STRIP = `#version 300 es
 in vec2 aP; in float aX; in vec4 aC; uniform vec2 uRes; out float vX; out vec4 vC;
 void main(){ vX = aX; vC = aC; gl_Position = vec4(aP.x / uRes.x * 2. - 1., 1. - aP.y / uRes.y * 2., 0., 1.); }`;
@@ -101,38 +108,32 @@ precision highp float; in float vX; in vec4 vC; uniform float uMode; out vec4 o;
 void main(){ float x = abs(vX);
   if (uMode < .5) { float f = exp(-x * x * 40.) + exp(-x * x * 4.) * .38; vec3 core = mix(vC.rgb, vec3(.95, .98, 1.), exp(-x * x * 160.)); o = vec4(core * f * vC.a, 0.); }
   else { float a = smoothstep(1., .72, x) * vC.a; float sh = .78 + .22 * (1. - x * x); o = vec4(vC.rgb * sh * a, a); } }`;
-  // the gift's faces: flat-lit triangles, premultiplied
   const VS_TRI = `#version 300 es
 in vec2 aP; in vec4 aC; uniform vec2 uRes; out vec4 vC;
 void main(){ vC = aC; gl_Position = vec4(aP.x / uRes.x * 2. - 1., 1. - aP.y / uRes.y * 2., 0., 1.); }`;
   const FS_TRI = `#version 300 es
 precision highp float; in vec4 vC; out vec4 o; void main(){ o = vec4(vC.rgb * vC.a, vC.a); }`;
-  // soft points: the snow pulled in, the ribbon's head
   const VS_DOT = `#version 300 es
 in vec2 aP; in float aS; in vec4 aC; uniform vec2 uRes; uniform float uDpr; out vec4 vC;
 void main(){ vC = aC; gl_PointSize = aS * uDpr; gl_Position = vec4(aP.x / uRes.x * 2. - 1., 1. - aP.y / uRes.y * 2., 0., 1.); }`;
   const FS_DOT = `#version 300 es
 precision highp float; in vec4 vC; out vec4 o;
 void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 4.5) * (1. - smoothstep(.85, 1., d)); o = vec4(vC.rgb * vC.a * f, 0.); }`;
-  // the burst: every particle's path is closed-form in t (fly out, swirl, land on its own title pixel)
-  const VS_PART = `#version 300 es
-in vec2 aTgt; in vec3 aCol; in vec2 aV; in vec4 aK;   // aK: t0, home, swirl, size
-uniform vec2 uRes, uO, uOrig; uniform float uT, uS, uDpr; out vec3 vC; out float vA;
-float io3(float p){ return p < .5 ? 4. * p * p * p : 1. - pow(-2. * p + 2., 3.) / 2.; }
+  // sparks shed by the line: born where the line was at te, they drift, twinkle and fade (closed form in t)
+  const VS_SPARK = `#version 300 es
+in vec2 aE; in vec2 aV; in vec4 aK; in vec3 aCol;   // aK: te, life, size, phase
+uniform vec2 uRes, uO; uniform vec4 uCam; uniform float uT, uS, uDpr; out vec3 vC; out float vA;
 void main(){
-  float dt = max(uT - aK.x, 0.), kd = 2.1;
-  vec2 b = uOrig + aV * uS * (1. - exp(-kd * dt)) / kd + vec2(0., 55. * uS * dt * dt);
-  float h = io3(clamp((uT - aK.y) / 1.45, 0., 1.));
-  float ang = (1. - h) * 2.6 * aK.z + uT * 2.6, rad = (1. - h) * (1. - h) * 110. * uS;
-  vec2 pos = mix(b, uO + aTgt * uS, h) + vec2(cos(ang), sin(ang) * .6) * rad;
-  vA = (uT < aK.x ? 0. : clamp(dt * 9., 0., 1.)) * (1. - clamp((uT - aK.y - 1.15) / .75, 0., 1.)) * (.65 + .35 * sin(uT * 13. + aK.z * 9.));
-  vC = mix(vec3(.93, .97, 1.), aCol, .25 + .75 * h);
-  gl_PointSize = max(1., aK.w * uS * (1. + (1. - h) * .9) * uDpr);
-  gl_Position = vec4(pos.x / uRes.x * 2. - 1., 1. - pos.y / uRes.y * 2., 0., 1.);
+  float age = uT - aK.x, life = aK.y, k = clamp(age / life, 0., 1.);
+  vec2 s = aE + aV * age + vec2(0., 26. * age * age);                 // stage px
+  vec2 X = uO + s * uS; X = uCam.xy + (X - uCam.xy) * uCam.z + vec2(uCam.w, 0.);
+  vA = (age < 0. || age > life) ? 0. : smoothstep(0., .06, age) * (1. - k) * (1. - k) * (.6 + .4 * sin(uT * 17. + aK.w));
+  vC = aCol; gl_PointSize = max(1., aK.z * uS * (1. - .5 * k) * uDpr);
+  gl_Position = vec4(X.x / uRes.x * 2. - 1., 1. - X.y / uRes.y * 2., 0., 1.);
 }`;
-  const FS_PART = `#version 300 es
+  const FS_SPARK = `#version 300 es
 precision highp float; in vec3 vC; in float vA; out vec4 o;
-void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3.2) * (1. - smoothstep(.8, 1., d)); o = vec4(vC * vA * f, 0.); }`;
+void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3.5) * (1. - smoothstep(.8, 1., d)); o = vec4(vC * vA * f, 0.); }`;
 
   function prog(vs, fs) {
     const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -143,12 +144,11 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     for (let k = 0; k < n; k++) { const name = gl.getActiveUniform(p, k).name; u[name] = gl.getUniformLocation(p, name); }
     return { p, u, a: name => gl.getAttribLocation(p, name) };
   }
-  // one vertex array per program; layout: [name, size] in an interleaved float buffer
   function vao(pr, layout, data, usage = gl.DYNAMIC_DRAW) {
     const v = gl.createVertexArray(), b = gl.createBuffer(), stride = layout.reduce((s, l) => s + l[1], 0) * 4;
     gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data || 4, usage);
     let off = 0; for (const [name, size] of layout) { const loc = pr.a(name); if (loc >= 0) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off); } off += size * 4; }
-    gl.bindVertexArray(null); return { v, b, n: stride / 4 };
+    gl.bindVertexArray(null); return { v, b };
   }
   function init() {
     if (ok !== null) return ok;
@@ -156,45 +156,30 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       cv = document.createElement('canvas'); cv.id = 'opening'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
       gl = cv.getContext('webgl2', { premultipliedAlpha: true, antialias: true, alpha: true });
       if (!gl) return (ok = false);
-      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.part = prog(VS_PART, FS_PART);
+      P.fx = prog(VS_FULL, FS_FX); P.strip = prog(VS_STRIP, FS_STRIP); P.tri = prog(VS_TRI, FS_TRI); P.dot = prog(VS_DOT, FS_DOT); P.spark = prog(VS_SPARK, FS_SPARK);
       buf.fx = vao(P.fx, [['a', 2]], new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       buf.strip = vao(P.strip, [['aP', 2], ['aX', 1], ['aC', 4]]);
       buf.tri = vao(P.tri, [['aP', 2], ['aC', 4]]);
       buf.dot = vao(P.dot, [['aP', 2], ['aS', 1], ['aC', 4]]);
-      buf.part = vao(P.part, [['aTgt', 2], ['aCol', 3], ['aV', 2], ['aK', 4]], parts(), gl.STATIC_DRAW);
-      addEventListener('resize', size);
+      buf.spark = vao(P.spark, [['aE', 2], ['aV', 2], ['aK', 4], ['aCol', 3]]);
+      addEventListener('resize', () => { if (raf) size(); });
       return (ok = true);
     } catch (e) { console.warn('opening: no WebGL2, the cover shows its title', e); return (ok = false); }
   }
+  // stage px -> screen px through the deck's fit; measured on play and resize only (no layout reads per frame)
   function size() {
     dpr = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); gl.viewport(0, 0, cv.width, cv.height);
-    measure(); measureGround();
+    const r = document.getElementById('deck').getBoundingClientRect(); st = { s: r.width / 1920, x: r.left, y: r.top };
+    const h = document.querySelector('#sky .sk-hills'); // where the snow is, in stage px; offsets ignore the camera's transforms
+    ground = h && h.offsetHeight ? (h.offsetTop + 0.14 * h.offsetHeight - st.y) / st.s : 862;
+    sparks();
   }
-  // seeded, so the burst is the same every time
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function parts() {
-    const pts = window.OPENING_PTS || [], R = rng(2026), n = pts.length / 5, out = new Float32Array(n * 11);
-    for (let i = 0; i < n; i++) {
-      const a = -Math.PI / 2 + (R() - 0.5) * 2.6, sp = 380 + R() * 1500, o = i * 11;
-      out.set([pts[i * 5], pts[i * 5 + 1], pts[i * 5 + 2] / 255, pts[i * 5 + 3] / 255, pts[i * 5 + 4] / 255, Math.cos(a) * sp, Math.sin(a) * sp,
-        13.02 + R() * 0.07, 14.1 + R() * 1.05, (R() - 0.5) * 2, 3 + R() * 5.5], o);
-    }
-    buf.partN = n; return out;
-  }
-  const SUCK = (() => { const R = rng(7); return Array.from({ length: 360 }, () => ({ a: R() * Math.PI * 2, r: 320 + R() * 1000, t0: 10.3 + R() * 2.4, s: 3 + R() * 5 })); })();
 
-  // ---------- stage, camera, sky ----------
-  // stage px -> screen px through the deck's fit, then the camera: a zoom about the gift, a shake
+  // ---------- camera and sky ----------
   let cam = { z: 1, fx: 0, fy: 0, sx: 0, sy: 0 };
   const scr = (x, y) => { const X = st.x + x * st.s, Y = st.y + y * st.s; return [cam.fx + (X - cam.fx) * cam.z + cam.sx, cam.fy + (Y - cam.fy) * cam.z + cam.sy]; };
-  function measure() {
-    const r = document.getElementById('deck').getBoundingClientRect(); st = { s: r.width / 1920, x: r.left, y: r.top };
-  }
-  function measureGround() { // where the snow is, in stage px (calibrated at 16:9); layout offsets ignore the camera's transforms
-    const h = document.querySelector('#sky .sk-hills');
-    ground = h && h.offsetHeight ? (h.offsetTop + 0.14 * h.offsetHeight - st.y) / st.s : 862;
-  }
   function skyEls() {
     const q = s => document.querySelector(s);
     return { root: q('#sky'), base: q('#sky .sk-base'), stars: [...document.querySelectorAll('#sky .sk-stars')], aur: q('#sky .sk-aurora'),
@@ -202,27 +187,27 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
   }
   function moveSky(t) {
     if (!sky) return;
-    const k = t < 3.45 ? 0 : 1 - out3(seg(t, 5.7, 8.7)), u = st.s; // the sky only leaves rest while the warp hides it
+    const k = t < 3.45 ? 0 : 1 - out3(seg(t, 5.5, 8.6)), u = st.s; // the sky only leaves rest while the warp hides it
     const set = (el, y) => { if (el) el.style.transform = y ? `translate3d(0, ${y.toFixed(1)}px, 0)` : ''; };
     set(sky.base, 140 * k * u); sky.stars.forEach(e => set(e, 40 * k * u)); set(sky.aur, 120 * k * u);
     set(sky.far, 430 * k * u); set(sky.mid, 660 * k * u); set(sky.near, 840 * k * u); set(sky.front, 950 * k * u);
-    // arrive tilted and rolled (a crane coming level), then push in on the gift, then ease home
-    const tilt = 15 * k, roll = -5 * k * (1 - 0.4 * k), zoomIn = 1 + 0.3 * k;
+    const tilt = 15 * k, roll = -5 * k * (1 - 0.4 * k), zoomIn = 1 + 0.3 * k; // arrive tilted and rolled, a crane coming level
     sky.root.style.transformOrigin = `${cam.fx.toFixed(1)}px ${cam.fy.toFixed(1)}px`;
     sky.root.style.transform = (k > 0.001 || cam.z !== 1 || cam.sx || cam.sy)
       ? `translate3d(${cam.sx.toFixed(1)}px, ${cam.sy.toFixed(1)}px, 0) perspective(1600px) rotateX(${tilt.toFixed(2)}deg) rotateZ(${roll.toFixed(2)}deg) scale(${(zoomIn * cam.z).toFixed(4)})` : '';
-    // the sky leans in before the open, and flares back after
-    if (sky.aur) sky.aur.style.transition = 'none'; // its CSS fade would smear the per-frame dim
-    if (sky.aur) sky.aur.style.opacity = (t > 10.2 && t < 13.4) ? (1 - 0.4 * seg(t, 10.2, 12.6) * (1 - seg(t, 13.0, 13.4))).toFixed(3) : '';
+    const dim = 0.86 * out3(seg(t, 0, 0.7)) * (1 - seg(t, 3.4, 3.7)); // the night dims under the logos (the sky itself, so they stay in full colour)
+    sky.root.style.opacity = dim > 0.001 ? (1 - dim).toFixed(3) : '';
+    if (sky.aur) { sky.aur.style.transition = 'none'; sky.aur.style.opacity = (t > 11.4 && t < 13.4) ? (1 - 0.4 * seg(t, 11.4, 12.8) * (1 - seg(t, 13.0, 13.4))).toFixed(3) : ''; }
   }
   function resetSky() {
     if (!sky) return;
     for (const el of [sky.root, sky.base, sky.aur, sky.far, sky.mid, sky.near, sky.front, ...sky.stars]) if (el) { el.style.transform = ''; el.style.transformOrigin = ''; el.style.opacity = ''; el.style.transition = ''; }
   }
 
-  // ---------- the gift in 3D (stage px), projected, then drawn as flat-lit triangles ----------
+  // ---------- the gift in 3D (stage px) ----------
   const BW = 330, BH = 272, LH = 58, F = 1600, ZC = 1600;
-  function proj(p, yaw, pitch, lift) {
+  const yawAt = t => -0.86 + 0.62 * io3(seg(t, 8.4, 12.95)), pitchAt = t => 0.3 - 0.06 * io3(seg(t, 9.6, 12.95));
+  function proj(p, yaw, pitch, lift = [0, 0, 0]) {
     let [x, y, z] = p; x += lift[0]; y += lift[1]; z += lift[2];
     const cy = Math.cos(yaw), sy = Math.sin(yaw); [x, z] = [x * cy + z * sy, -x * sy + z * cy];
     const cp = Math.cos(pitch), sp = Math.sin(pitch); [y, z] = [y * cp - z * sp, y * sp + z * cp];
@@ -235,160 +220,196 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
       f: [[[4, 5, 6, 7], [0, -1, 0]], [[0, 1, 5, 4], [0, 0, -1]], [[1, 2, 6, 5], [1, 0, 0]], [[2, 3, 7, 6], [0, 0, 1]], [[3, 0, 4, 7], [-1, 0, 0]]] };
   }
   const BODY = cuboid(-BW / 2, BW / 2, -BH, 0, -BW / 2, BW / 2), LID = cuboid(-BW / 2 - 10, BW / 2 + 10, -BH - LH, -BH + 6, -BW / 2 - 10, BW / 2 + 10);
-  const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [1, 5], [2, 6], [3, 7], [4, 5], [5, 6], [6, 7], [7, 4]];
   const lp = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
-  function cuboidTris(out, C, yaw, pitch, lift, alpha, lidTone) {
-    const V = C.v.map(p => proj(p, yaw, pitch, lift)), S = V.map(p => scr(p[0], p[1]));
-    const faces = C.f.map(([ids, n]) => ({ ids, n: rot(n, yaw, pitch), d: ids.reduce((s, i) => s + V[i][2], 0) / 4 })).filter(f => f.n[2] < 0.02).sort((a, b) => b.d - a.d);
-    const quad = (q, c) => { out.push(...q[0], ...c, ...q[1], ...c, ...q[2], ...c, ...q[0], ...c, ...q[2], ...c, ...q[3], ...c); };
-    for (const f of faces) {
-      const q = f.ids.map(i => S[i]), lit = clamp(0.62 + 0.38 * (-f.n[1] * 0.8 - f.n[0] * 0.35 - f.n[2] * 0.3)), k = 0.72 + 0.28 * lit;
-      const base = lidTone ? [0.985, 0.98, 1] : [0.955, 0.95, 0.975];
-      quad(q, [base[0] * k - 0.03 * (1 - lit), base[1] * k - 0.015 * (1 - lit), base[2] * k, alpha]);
-      const strips = f.n[1] < -0.5 ? [[0, 1, 2, 3], [1, 2, 3, 0]] : [[0, 1, 2, 3]];
-      for (const [a, b, c, d] of strips) quad([lp(q[a], q[b], 0.43), lp(q[a], q[b], 0.57), lp(q[d], q[c], 0.57), lp(q[d], q[c], 0.43)], [0.81 * (0.78 + 0.22 * lit), 0.37 * (0.78 + 0.22 * lit), 0.97 * (0.84 + 0.16 * lit), alpha]);
+  const cub = (a, b, c, d, v) => { const m = 1 - v; return [0, 1].map(k => m ** 3 * a[k] + 3 * m * m * v * b[k] + 3 * m * v * v * c[k] + v ** 3 * d[k]); };
+  const geo = (t, lift = [0, 0, 0], lidLift = lift) => { const yaw = yawAt(t), pitch = pitchAt(t);
+    return { yaw, pitch, B: BODY.v.map(p => proj(p, yaw, pitch, lift)), L: LID.v.map(p => proj(p, yaw, pitch, lidLift)) }; };
+  // the wire: one stroke over all twelve edges
+  const SEQ = [0, 1, 2, 3, 0, 4, 5, 6, 7, 4, 7, 3, 2, 6, 5, 1];
+  // the ribbon the line lays down: two bands up the sides, two arms over the lid, in this order
+  const BANDS = [ // [kind, t0, t1, ...]
+    ['side', 9.95, 10.2, [3, 0, 4, 7], 'up'], ['arm', 10.2, 10.45, [4, 7], [5, 6]], ['arm', 10.55, 10.8, [7, 6], [4, 5]], ['side', 10.8, 11.0, [0, 1, 5, 4], 'down']];
+  const mid = (V, a, b) => lp(V[a], V[b], 0.5);
+  function bowLoops(top, sc) { // two teardrop loops leaning out from the knot, in stage px
+    const loop = sx => { const K = [[0, 0], [sx * 40, -74], [sx * 122, -92], [sx * 130, -46], [sx * 138, -6], [sx * 62, 4], [0, 0]], pts = [];
+      for (let k = 0; k <= 32; k++) { const v = k / 32, q = v < 0.5 ? cub(K[0], K[1], K[2], K[3], v * 2) : cub(K[3], K[4], K[5], K[6], v * 2 - 1); pts.push([top[0] + q[0] * sc, top[1] + q[1] * sc]); }
+      return pts; };
+    return [loop(1), loop(-1)];
+  }
+  const knot = g => { const top = proj([0, -BH - LH, 0], g.yaw, g.pitch); return { p: [top[0], top[1]], sc: F / top[2] }; };
+
+  // ---------- the line: where its head is at time τ, in stage px ----------
+  const ALONG = (pts, u) => { const n = pts.length - 1, f = clamp(u) * n, i = Math.min(n - 1, Math.floor(f)); return lp(pts[i], pts[i + 1], f - i); };
+  function head(τ) {
+    if (τ < 5.9 || τ > 16.6) return null;
+    if (τ < 8.5) { // out of the warp, a sweep round the valley, down to the gift's first corner
+      const u = ioS(seg(τ, 5.9, 8.5)) * 3, k = Math.min(2, Math.floor(u)), v = u - k, end = geo(8.5).B[0];
+      const S = [[VP, [1350, 640], [1800, 330], [1520, 150]], [[1520, 150], [1180, -10], [330, 60], [360, 330]], [[360, 330], [420, 720], [760, ground + 60], end]];
+      return cub(...S[k], v);
     }
-    return S;
+    const g = geo(τ), B = g.B, L = g.L;
+    if (τ < 9.6) { const f = seg(τ, 8.5, 9.6) * (SEQ.length - 1), i = Math.min(SEQ.length - 2, Math.floor(f)); return lp(B[SEQ[i]], B[SEQ[i + 1]], f - i); }
+    if (τ < 9.95) return lp(B[1], mid(B, 3, 0), io3(seg(τ, 9.6, 9.95)));
+    for (const [kind, a, b, A, Bb] of BANDS) if (τ < b) {
+      if (τ < a) { // the short hops between ribbon passes, along the lid's top edges
+        if (kind === 'arm' && a === 10.55) return ALONG([mid(L, 5, 6), L[6].slice(0, 2), mid(L, 6, 7)], seg(τ, 10.45, 10.55));
+        return mid(L, 4, 7);
+      }
+      const p = seg(τ, a, b);
+      if (kind === 'side') { const bot = mid(B, A[0], A[1]), top = mid(L, A[3], A[2]); return Bb === 'up' ? lp(bot, top, p) : lp(top, bot, p); }
+      return lp(mid(L, A[0], A[1]), mid(L, Bb[0], Bb[1]), p);
+    }
+    const kn = knot(g);
+    if (τ < 11.15) { const from = mid(B, 0, 1), v = io3(seg(τ, 11.0, 11.15)); return cub(from, [from[0], from[1] - 160], [kn.p[0], kn.p[1] - 120], kn.p, v); }
+    if (τ < 11.65) { const [l1, l2] = bowLoops(kn.p, kn.sc), u = seg(τ, 11.15, 11.65); return u < 0.5 ? ALONG(l1, u * 2) : ALONG(l2, u * 2 - 1); }
+    if (τ < 13.0) return kn.p;
+    if (τ < 13.9) { const u = seg(τ, 13.0, 13.9), a = u * Math.PI * 6, r = 150 * (1 - u) + 16; // the ribbon unwinds up into the sky
+      return [960 + Math.cos(a) * r, lerp(kn.p[1], 140, io3(u)) + Math.sin(a) * r * 0.22]; }
+    if (τ < 14.2) return cub([960, 140], [720, 110], [470, 200], [500, 318], io3(seg(τ, 13.9, 14.2)));
+    if (τ < 15.0) return [lerp(500, 1425, seg(τ, 14.2, 15.0)), 318];                 // writes CAREER (deck.css wipe, same pace)
+    if (τ < 15.4) return cub([1425, 318], [1720, 380], [180, 420], [290, 505], io3(seg(τ, 15.0, 15.4)));
+    if (τ < 16.2) return [lerp(290, 1630, seg(τ, 15.4, 16.2)), 505];                 // writes GROWTH, one letter at a time
+    return cub([1630, 505], [1710, 470], [1730, 380], [1690, 392], io3(seg(τ, 16.2, 16.55)));  // and rests on the hat
+  }
+  const lineGlow = t => t < 11.65 ? 1 : t < 13.0 ? 0.55 + 0.45 * pulses(t) : t < 16.4 ? 1 : 1 - seg(t, 16.4, 16.6);
+  function pulses(t) { // heartbeats of light, faster each time, then a held glow into the open
+    let p = 0; for (const [a, d] of [[11.75, 0.5], [12.25, 0.4], [12.62, 0.3], [12.85, 0.22]]) if (t > a) p = Math.max(p, Math.exp(-(t - a) / d * 3) * seg(t, a, a + 0.06));
+    return t < 13 ? Math.max(p, seg(t, 12.88, 12.99)) : 0;
+  }
+  function sparks() { // shed along the line's whole flight; positions in stage px, mapped through the camera in the shader
+    const R = rng(2026), N = 2600, out = new Float32Array(N * 11); let n = 0;
+    for (let i = 0; i < N; i++) {
+      const te = 5.95 + (16.55 - 5.95) * (i + R()) / N, h = head(te); if (!h) continue;
+      const a = R() * Math.PI * 2, sp = 10 + R() * 55, c = R();
+      out.set([h[0], h[1], Math.cos(a) * sp, Math.sin(a) * sp * 0.7 + 12, te, 0.6 + R() * 1.1, 2 + R() * 4.5, R() * 6.3,
+        ...(c < 0.5 ? ICE : c < 0.8 ? LILAC : c < 0.93 ? BLUE : [1, 0.8, 0.45])], n * 11); n++;
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf.spark.b); gl.bufferData(gl.ARRAY_BUFFER, out.subarray(0, n * 11), gl.STATIC_DRAW); buf.sparkN = n;
   }
 
-  // ---------- strips ----------
-  // a polyline in screen px becomes a triangle strip (as triangles) with a soft profile across
+  // ---------- drawing helpers ----------
   function strip(out, pts, half, col, a) {
     if (pts.length < 2 || a <= 0) return;
     const nrm = i => { const p = pts[Math.max(0, i - 1)], q = pts[Math.min(pts.length - 1, i + 1)]; const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; };
     for (let i = 0; i < pts.length - 1; i++) {
-      const n0 = nrm(i), n1 = nrm(i + 1), p0 = pts[i], p1 = pts[i + 1], w0 = half * (pts[i][2] ?? 1), w1 = half * (pts[i + 1][2] ?? 1);
+      const n0 = nrm(i), n1 = nrm(i + 1), p0 = pts[i], p1 = pts[i + 1], w0 = half * (p0[2] ?? 1), w1 = half * (p1[2] ?? 1);
       const A0 = [p0[0] + n0[0] * w0, p0[1] + n0[1] * w0], B0 = [p0[0] - n0[0] * w0, p0[1] - n0[1] * w0], A1 = [p1[0] + n1[0] * w1, p1[1] + n1[1] * w1], B1 = [p1[0] - n1[0] * w1, p1[1] - n1[1] * w1];
       for (const [p, x] of [[A0, 1], [B0, -1], [A1, 1], [A1, 1], [B0, -1], [B1, -1]]) out.push(p[0], p[1], x, col[0], col[1], col[2], a);
     }
   }
-  function drawStrips(data, mode) {
+  function draw(pr, b, data, n, mode, prim = gl.TRIANGLES) {
     if (!data.length) return;
-    gl.useProgram(P.strip.p); gl.uniform2f(P.strip.u.uRes, W, H); gl.uniform1f(P.strip.u.uMode, mode);
-    gl.bindVertexArray(buf.strip.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.strip.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-    gl.drawArrays(gl.TRIANGLES, 0, data.length / 7);
+    gl.useProgram(pr.p); gl.uniform2f(pr.u.uRes, W, H); if (pr.u.uMode) gl.uniform1f(pr.u.uMode, mode); if (pr.u.uDpr) gl.uniform1f(pr.u.uDpr, dpr);
+    gl.bindVertexArray(b.v); gl.bindBuffer(gl.ARRAY_BUFFER, b.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
+    gl.drawArrays(prim, 0, data.length / n);
   }
-  function drawTris(data) {
-    if (!data.length) return;
-    gl.useProgram(P.tri.p); gl.uniform2f(P.tri.u.uRes, W, H);
-    gl.bindVertexArray(buf.tri.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.tri.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-    gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
+  const quad = (out, q, c) => out.push(...q[0], ...c, ...q[1], ...c, ...q[2], ...c, ...q[0], ...c, ...q[2], ...c, ...q[3], ...c);
+  function faces(out, C, V, yaw, pitch, alpha, lidTone) {
+    const S = V.map(p => scr(p[0], p[1]));
+    const fs = C.f.map(([ids, n]) => ({ ids, n: rot(n, yaw, pitch), d: ids.reduce((s, i) => s + V[i][2], 0) / 4 })).filter(f => f.n[2] < 0.02).sort((a, b) => b.d - a.d);
+    for (const f of fs) {
+      const lit = clamp(0.62 + 0.38 * (-f.n[1] * 0.8 - f.n[0] * 0.35 - f.n[2] * 0.3)), k = 0.72 + 0.28 * lit, base = lidTone ? [0.985, 0.98, 1] : [0.955, 0.95, 0.975];
+      quad(out, f.ids.map(i => S[i]), [base[0] * k - 0.03 * (1 - lit), base[1] * k - 0.015 * (1 - lit), base[2] * k, alpha]);
+    }
   }
-  function drawDots(data) {
-    if (!data.length) return;
-    gl.useProgram(P.dot.p); gl.uniform2f(P.dot.u.uRes, W, H); gl.uniform1f(P.dot.u.uDpr, dpr);
-    gl.bindVertexArray(buf.dot.v); gl.bindBuffer(gl.ARRAY_BUFFER, buf.dot.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.DYNAMIC_DRAW);
-    gl.drawArrays(gl.POINTS, 0, data.length / 7);
-  }
-
-  // the ribbon of light: two cubic segments sweeping the valley, diving to where the gift will stand
-  const RIB = [[-260, 420], [420, 120], [1500, 90], [1600, 460], [1700, 840], [620, 1010], [960, 0]];
-  function rib(u) {
-    const s = u < 0.5 ? 0 : 3, v = u < 0.5 ? u * 2 : (u - 0.5) * 2, m = 1 - v, P4 = [RIB[s], RIB[s + 1], RIB[s + 2], RIB[s + 3]];
-    if (s === 3) P4[3] = [960, ground - BH * 0.55];
-    return [0, 1].map(k => m ** 3 * P4[0][k] + 3 * m * m * v * P4[1][k] + 3 * m * v * v * P4[2][k] + v ** 3 * P4[3][k]);
-  }
-  // the bow: two loops in the top's plane, drawn as a lilac ribbon
-  const cub = (a, b, c, d, v) => { const m = 1 - v; return [0, 1].map(k => m ** 3 * a[k] + 3 * m * m * v * b[k] + 3 * m * v * v * c[k] + v ** 3 * d[k]); };
-  function bowPts(top, sc, draw) {
-    const loop = sx => { const pts = [], K = [[0, 0], [sx * 40, -74], [sx * 122, -92], [sx * 130, -46], [sx * 138, -6], [sx * 62, 4], [0, 0]];
-      for (let k = 0; k <= 32; k++) { const v = k / 32, q = v < 0.5 ? cub(K[0], K[1], K[2], K[3], v * 2) : cub(K[3], K[4], K[5], K[6], v * 2 - 1); pts.push([top[0] + q[0] * sc, top[1] + q[1] * sc]); }
-      return pts.slice(0, Math.max(2, Math.round(33 * draw))); };
-    return [loop(1), loop(-1)];
-  }
-  function pulses(t) { // four heartbeats of light, faster each time, then a held glow into the open
-    let p = 0; for (const [a, d] of [[10.45, 0.55], [11.15, 0.45], [11.75, 0.36], [12.25, 0.28], [12.6, 0.24]]) if (t > a) p = Math.max(p, Math.exp(-(t - a) / d * 3) * seg(t, a, a + 0.06));
-    return t < 13 ? Math.max(p, seg(t, 12.7, 12.98)) : 0;
+  const SIDEN = { '0,1,5,4': [0, 0, -1], '3,0,4,7': [-1, 0, 0], '1,2,6,5': [1, 0, 0], '2,3,7,6': [0, 0, 1] };
+  function ribbon(out, t, g, alpha, bodyOnly) { // the satin the line has laid so far: side bands (body + lid) and the arms over the lid
+    const satin = lit => [0.81 * (0.78 + 0.22 * lit), 0.37 * (0.78 + 0.22 * lit), 0.97 * (0.84 + 0.16 * lit), alpha];
+    const B = g.B, L = g.L, S = v => scr(v[0], v[1]);
+    const sides = [...BANDS.filter(b => b[0] === 'side').map(b => [b[3], b[4], seg(t, b[1], b[2])]), [[1, 2, 6, 5], 'up', seg(t, 10.8, 11.0)], [[2, 3, 7, 6], 'up', seg(t, 10.8, 11.0)]];
+    for (const [ids, dir, p] of sides) {
+      const n = rot(SIDEN[ids.join()], g.yaw, g.pitch); if (n[2] >= 0.02 || p <= 0) continue;
+      const lit = clamp(0.62 + 0.38 * (-n[0] * 0.35 - n[2] * 0.3));
+      const T = bodyOnly ? B : L, b0 = lp(B[ids[0]], B[ids[1]], 0.43), b1 = lp(B[ids[0]], B[ids[1]], 0.57), t0 = lp(T[ids[3]], T[ids[2]], 0.43), t1 = lp(T[ids[3]], T[ids[2]], 0.57);
+      const q = dir === 'up' ? [b0, b1, lp(b1, t1, p), lp(b0, t0, p)] : [t0, t1, lp(t1, b1, p), lp(t0, b0, p)];
+      quad(out, q.map(S), satin(lit));
+    }
+    if (!bodyOnly) for (const [kind, a, b, E1, E2] of BANDS) if (kind === 'arm') {
+      const p = seg(t, a, b); if (p <= 0) continue;
+      const a0 = lp(L[E1[0]], L[E1[1]], 0.43), a1 = lp(L[E1[0]], L[E1[1]], 0.57), c0 = lp(L[E2[0]], L[E2[1]], 0.43), c1 = lp(L[E2[0]], L[E2[1]], 0.57);
+      quad(out, [a0, a1, lp(a1, c1, p), lp(a0, c0, p)].map(S), satin(1));
+    }
   }
 
   // ---------- one frame ----------
-  function frame(t) {
-    measure();
-    // camera: the push in on the gift, the shake of the open
-    const push = io3(seg(t, 9.4, 12.95)) * (1 - io3(seg(t, 13.6, 16.8)));
-    const [bx, by] = [st.x + 960 * st.s, st.y + (ground - BH * 0.5) * st.s];
-    cam = { z: 1 + 0.26 * push, fx: bx, fy: by, sx: 0, sy: 0 };
-    if (t > 13) { const e = Math.exp(-(t - 13) * 5.2) * 18 * st.s; cam.sx = e * Math.sin(t * 83); cam.sy = e * Math.cos(t * 67); }
-    if (t > 10.6 && t < 12.96) { const j = seg(t, 10.6, 12.96) ** 2 * 4 * st.s; cam.sx += j * Math.sin(t * 91); cam.sy += j * Math.cos(t * 77); }
-    moveSky(t);
+  function frame(t, still) {
+    const push = io3(seg(t, 9.4, 12.95)) * (1 - io3(seg(t, 13.1, 14.1)));
+    cam = { z: 1 + 0.26 * push, fx: st.x + 960 * st.s, fy: st.y + (ground - BH * 0.5) * st.s, sx: 0, sy: 0 };
+    if (t > 13) { const e = Math.exp(-(t - 13) * 5.2) * 16 * st.s; cam.sx = e * Math.sin(t * 83); cam.sy = e * Math.cos(t * 67); }
+    if (t > 11.7 && t < 12.96) { const j = seg(t, 11.7, 12.96) ** 2 * 4 * st.s; cam.sx += j * Math.sin(t * 91); cam.sy += j * Math.cos(t * 77); }
+    if (!still) moveSky(t);
 
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    // ---- full-screen light and the warp
+    // ---- full-screen light: veil, grid, warp, spark, beams, the open
     const f = P.fx, u = f.u; gl.useProgram(f.p);
-    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uT, t); gl.uniform1f(u.uS, st.s); gl.uniform2f(u.uO, st.x, st.y);
-    const veil = 0.78 * out3(seg(t, 0, 0.6)) * (1 - seg(t, 3.3, 3.6));
-    gl.uniform1f(u.uVeil, veil); gl.uniform1f(u.uGrid, out3(seg(t, 0.15, 1.7)));
-    const im = t < 2.7 && document.querySelector('section.on.cover .brand img'); // the seal, live: the ring draws round it and follows it up
-    if (im) { const r = im.getBoundingClientRect(); if (r.width) seal = [r.left + r.width / 2, r.top + r.height / 2]; }
-    const lk = seg(t, 0.35, 1.35), [lx, ly] = seal;
-    gl.uniform4f(u.uLock, lx, ly, (70 + 60 * out5(lk)) * st.s, (lk > 0 ? Math.sin(Math.PI * Math.min(1, lk * 1.25)) : 0) * (1 - seg(t, 2.2, 2.6)));
-    const on = out3(seg(t, 2.15, 2.6)), flare = in3(seg(t, 2.75, 3.45)), [spx, spy] = [st.x + 1010 * st.s, st.y + 300 * st.s];
-    gl.uniform4f(u.uSpark, spx, spy, t < 3.7 ? on * (1 + 0.15 * Math.sin(t * 9) * (1 - flare)) : 0, flare);
-    const wa = t < 3.3 ? 0 : t < 5.6 ? seg(t, 3.3, 3.5) : 1 - io3(seg(t, 5.6, 6.3));
-    const D = 5.5 * ioS(seg(t, 3.3, 5.9)), sp = (D - 5.5 * ioS(seg(t - 0.02, 3.3, 5.9))) / 0.02;
-    gl.uniform3f(u.uWarp, wa, D, sp); gl.uniform2f(u.uWarpC, st.x + 960 * st.s, st.y + 470 * st.s);
-    gl.uniform1f(u.uWash, t < 3.3 ? 0 : 0.62 * (1 - out3(seg(t, 3.35, 4.2))) + 0.3 * Math.sin(Math.PI * seg(t, 5.5, 6.3)));
-    const leak = pulses(t), [rx0, ry0] = scr(960, ground - BH - 4);
-    gl.uniform4f(u.uBeam, rx0, ry0, leak, 0);
-    const open = t >= 13, e = seg(t, 13, 13.12), end = 1 - io3(seg(t, 14.6, 16.4)), [ox, oy] = scr(960, ground - BH * 0.6);
-    gl.uniform4f(u.uOpen, ox, oy, open ? e : 0, end); gl.uniform1f(u.uPw, lerp(220, 70, seg(t, 13.3, 15.8)));
-    gl.uniform1f(u.uRays, open ? e * Math.exp(-(t - 13) * 1.1) * 0.42 : 0);
+    gl.uniform2f(u.uRes, W, H); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uT, t); gl.uniform1f(u.uS, st.s); gl.uniform2f(u.uO, st.x, st.y); gl.uniform2f(u.uVP, ...VP);
+    gl.uniform1f(u.uVeil, 0);
+    // the grid: drifting, then rushing as the logos leave, its cross lines melting into streaks
+    const travel = 260 * t + 26000 * in3(seg(t, 2.2, 3.7)), speed = 2.2 * in3(seg(t, 2.2, 3.5));
+    gl.uniform4f(u.uGrid, out3(seg(t, 0.1, 1.4)) * (1 - seg(t, 3.35, 3.7)), travel, speed, 0);
+    // the seal's ring follows the lockup (deck.css op-lock: held, then up to the header from 2.31 s)
+    const lp2 = io3(seg(t, 2.31, 3.3)), sc = lerp(2.3, 1, lp2), ty = 434 * (1 - lp2);
+    const sx = seal.c[0] + (seal.rest[0] - seal.c[0]) * sc, sy = seal.c[1] + (seal.rest[1] - seal.c[1]) * sc + ty, lk = seg(t, 0.35, 1.35);
+    gl.uniform4f(u.uLock, st.x + sx * st.s, st.y + sy * st.s, (66 + 58 * out3(lk)) * st.s * sc / 2.3, (lk > 0 ? Math.sin(Math.PI * Math.min(1, lk * 1.25)) : 0) * (1 - seg(t, 2.0, 2.5)));
+    const on = out3(seg(t, 2.4, 2.9)), flare = in3(seg(t, 2.9, 3.5));
+    gl.uniform4f(u.uSpark, st.x + VP[0] * st.s, st.y + VP[1] * st.s, t < 3.75 ? on : 0, flare);
+    const wa = t < 3.3 ? 0 : seg(t, 3.3, 3.55), D = 5.5 * ioS(seg(t, 3.3, 6.2)), sp = (D - 5.5 * ioS(seg(t - 0.02, 3.3, 6.2))) / 0.02;
+    gl.uniform3f(u.uWarp, t < 6.5 ? wa : 0, D, sp);
+    gl.uniform1f(u.uIris, t < 5.45 ? 0 : 20 + 2400 * io3(seg(t, 5.45, 6.45)));
+    gl.uniform1f(u.uWash, t < 3.3 ? 0 : 0.4 * (1 - out3(seg(t, 3.35, 4.3))));
+    const leak = pulses(t), [bx0, by0] = scr(960, ground - BH - 4);
+    gl.uniform4f(u.uBeam, bx0, by0, leak, 0);
+    const open = t >= 13, e = seg(t, 13, 13.12), end = 1 - io3(seg(t, 14.0, 15.4)), [ox, oy] = scr(960, ground - BH * 0.6);
+    gl.uniform4f(u.uOpen, ox, oy, open ? e : 0, end); gl.uniform1f(u.uPw, lerp(200, 60, seg(t, 13.3, 15.2)));
+    gl.uniform1f(u.uRays, open ? e * Math.exp(-(t - 13) * 1.3) * 0.38 : 0);
     const [gx, gy] = scr(960, ground), r1 = out3(seg(t, 13, 14.4)), r2 = out3(seg(t, 13.14, 14.6));
     gl.uniform4f(u.uShock, gx, gy, 60 + 2900 * r1, 60 + 2900 * r2);
     gl.uniform2f(u.uShockA, open && r1 < 1 ? 1 - r1 : 0, open && r2 < 1 ? 0.6 * (1 - r2) : 0);
-    gl.uniform1f(u.uFlash, !open ? 0 : t < 13.04 ? seg(t, 13, 13.04) * 0.78 : 0.78 * Math.exp(-(t - 13.04) * 6.5));
+    gl.uniform1f(u.uFlash, !open ? 0 : t < 13.04 ? seg(t, 13, 13.04) * 0.6 : 0.6 * Math.exp(-(t - 13.04) * 6.5));
     gl.bindVertexArray(buf.fx.v); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    // ---- the ribbon of light
-    const glow = [];
-    const h = io3(seg(t, 6.0, 8.5)), tail = clamp(h - 0.46) + seg(t, 8.3, 8.9) * 0.5, fade = 1 - seg(t, 8.6, 9.1);
-    if (h > 0 && fade > 0 && tail < h) {
-      const pts = []; for (let k = 0; k <= 110; k++) { const q = rib(lerp(tail, h, k / 110)); pts.push([...scr(q[0], q[1]), 0.35 + 0.65 * (k / 110)]); }
-      strip(glow, pts, 46 * st.s, LILAC, fade); strip(glow, pts.slice(-50), 26 * st.s, CYAN, fade * 0.8);
+    // ---- the gift: drawn in light, filled, wrapped by the line, strained, opened
+    const glow = [], tris = [], solid = [];
+    const jit = t > 11.7 && t < 12.96 ? seg(t, 11.7, 12.96) ** 2 * 13 * Math.sin(t * 95) : 0;
+    const lt = open ? seg(t, 13, 13.75) : 0, lidLift = open ? [-60 * lt, -900 * out3(lt), -520 * out3(lt)] : [jit, -26 * leak, 0];
+    const g = geo(t, [jit, open ? 50 * out3(seg(t, 13, 13.6)) : 0, 0], lidLift);
+    const fill = out3(seg(t, 9.5, 10.0)), bodyA = 1 - seg(t, 13.1, 13.6), lidA = 1 - seg(t, 13.18, 13.5);
+    if (t > 8.5 && !open) { // the wire the line has drawn, fading as the faces fill
+      const f2 = seg(t, 8.5, 9.6) * (SEQ.length - 1), S = g.B.map(v => scr(v[0], v[1]));
+      for (let i = 0; i < SEQ.length - 1 && i < f2; i++) strip(glow, [S[SEQ[i]], lp(S[SEQ[i]], S[SEQ[i + 1]], Math.min(1, f2 - i))], 12 * st.s, CYAN, 1 - fill);
     }
-    // ---- the gift: drawn in light edge by edge, filled, tied; it strains; it opens
-    const yaw = -0.86 + 0.62 * io3(seg(t, 8.4, 12.95)), pitch = 0.3 - 0.06 * io3(seg(t, 9.6, 12.95));
-    const wire = seg(t, 8.4, 9.5), fill = out3(seg(t, 9.3, 9.95));
-    const jit = t > 10.6 && t < 12.96 ? seg(t, 10.6, 12.96) ** 2 * 13 * Math.sin(t * 95) : 0;
-    if (wire > 0 && !open) for (const Cb of [BODY, LID]) {
-      const S = Cb.v.map(p => { const q = proj(p, yaw, pitch, [jit, 0, 0]); return scr(q[0], q[1]); });
-      EDGES.forEach(([a, b], k) => { const w = clamp(wire * 14 - k * 0.9); if (w > 0) strip(glow, [S[a], lp(S[a], S[b], w)], 14 * st.s, CYAN, 1 - fill); });
+    if (fill > 0 && bodyA > 0) faces(tris, BODY, g.B, g.yaw, g.pitch, fill * bodyA, false);
+    if (fill > 0 && lidA > 0) faces(tris, LID, open ? LID.v.map(p => proj(p, g.yaw + 0.5 * lt, g.pitch - 0.6 * lt, lidLift)) : g.L, open ? g.yaw + 0.5 * lt : g.yaw, open ? g.pitch - 0.6 * lt : g.pitch, fill * lidA, true);
+    if (fill > 0 && !open) ribbon(tris, t, g, fill);
+    else if (open && bodyA > 0) ribbon(tris, 20, g, bodyA, true);
+    const bow = seg(t, 11.15, 11.65);
+    if (bow > 0 && lidA > 0) {
+      const kn = open ? (() => { const tp = proj([0, -BH - LH, 0], g.yaw + 0.5 * lt, g.pitch - 0.6 * lt, lidLift); return { p: [tp[0], tp[1]], sc: F / tp[2] }; })() : knot(g);
+      const [l1, l2] = bowLoops(kn.p, kn.sc), w = 11 * kn.sc * st.s * cam.z, a = lidA * (1 - seg(t, 13.0, 13.2));
+      strip(solid, l1.slice(0, Math.max(2, Math.round(33 * clamp(bow * 2)))).map(v => scr(v[0], v[1])), w, BOW, a);
+      if (bow > 0.5) strip(solid, l2.slice(0, Math.max(2, Math.round(33 * clamp(bow * 2 - 1)))).map(v => scr(v[0], v[1])), w, BOW, a);
     }
-    const tris = [], solid = [];
-    const lt = open ? seg(t, 13, 13.75) : 0, bodyA = 1 - seg(t, 13.1, 13.6), sink = open ? 50 * out3(seg(t, 13, 13.6)) : 0;
-    if (fill > 0 && bodyA > 0) cuboidTris(tris, BODY, yaw, pitch, [jit, sink, 0], fill * bodyA, false);
-    let rim = null;
-    if (fill > 0 && lt < 1) {
-      const lift = open ? [-60 * lt, -900 * out3(lt), -520 * out3(lt)] : [jit, -26 * leak, 0];
-      const lyaw = yaw + (open ? 0.5 * lt : 0), lpitch = pitch + (open ? -0.6 * lt : 0);
-      cuboidTris(tris, LID, lyaw, lpitch, lift, fill * (1 - seg(t, 13.18, 13.5)), true);
-      const bow = seg(t, 9.75, 10.35);
-      if (bow > 0) { const top = proj([0, -BH - LH, 0], lyaw, lpitch, lift), tp = scr(top[0], top[1]);
-        for (const loop of bowPts(tp, F / top[2] * st.s * cam.z, bow)) strip(solid, loop, 11 * st.s * cam.z * (F / top[2]), BOW, fill * (1 - seg(t, 13.0, 13.2))); }
-      if (leak > 0.02 && !open) { const V = BODY.v.map(p => { const q = proj(p, yaw, pitch, [jit, 0, 0]); return scr(q[0], q[1]); }); rim = [4, 5, 6, 7, 4].map(i => V[i]); }
-    }
-    if (rim) strip(glow, rim, 30 * st.s, CYAN, leak);
-    // order: faces, then the bow on top, then all light added over
-    drawTris(tris);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); drawStrips(solid, 1);
-    gl.blendFunc(gl.ONE, gl.ONE); drawStrips(glow, 0);
+    if (leak > 0.02 && !open) { const S = g.B.map(v => scr(v[0], v[1])); strip(glow, [4, 5, 6, 7, 4].map(i => S[i]), 30 * st.s, CYAN, leak); }
 
-    // ---- soft points: the ribbon's head, the snow pulled toward the straining box
-    const dots = [];
-    if (h > 0 && fade > 0) { const q = rib(h), [hx, hy] = scr(q[0], q[1]); dots.push(hx, hy, 260 * st.s, ...BLUE, 0.9 * fade, hx, hy, 70 * st.s, ...ICE, fade); }
-    if (t > 10.2 && t < 13.1) for (const s of SUCK) { const p = seg(t, s.t0, s.t0 + 0.9); if (p <= 0 || p >= 1) continue;
-      const r = s.r * (1 - in3(p)), a = s.a + p * 1.5, [px, py] = scr(960 + Math.cos(a) * r, ground - BH * 0.55 + Math.sin(a) * r * 0.55);
-      dots.push(px, py, s.s * st.s * 2.2, ...ICE, 0.8 * Math.sin(p * Math.PI)); }
-    drawDots(dots);
+    // ---- the line itself: its last 0.42 s as a tapering comet of light
+    const lg = lineGlow(t), trail = [];
+    if (t > 5.9 && t < 16.6) for (let k = 40; k >= 0; k--) { const τ = t - 0.42 * k / 40, h = τ > 5.9 ? head(τ) : null; if (h) trail.push([...scr(h[0], h[1]), 0.15 + 0.85 * (1 - k / 40)]); }
+    if (trail.length > 1) { strip(glow, trail, 34 * st.s, LILAC, lg); strip(glow, trail.slice(-16), 18 * st.s, CYAN, lg * 0.8); }
 
-    // ---- the burst and the homing, all on the GPU
-    if (t >= 13) {
-      const pp = P.part, [ox0, oy0] = scr(960, ground - BH * 0.6);
-      gl.useProgram(pp.p); gl.uniform2f(pp.u.uRes, W, H); gl.uniform2f(pp.u.uO, st.x, st.y); gl.uniform2f(pp.u.uOrig, ox0, oy0);
-      gl.uniform1f(pp.u.uT, t); gl.uniform1f(pp.u.uS, st.s); gl.uniform1f(pp.u.uDpr, dpr);
-      gl.bindVertexArray(buf.part.v); gl.drawArrays(gl.POINTS, 0, buf.partN);
+    draw(P.tri, buf.tri, tris, 6);
+    draw(P.strip, buf.strip, solid, 7, 1);
+    gl.blendFunc(gl.ONE, gl.ONE); draw(P.strip, buf.strip, glow, 7, 0);
+
+    // ---- the line's head, the sparks it sheds
+    const dots = [], hh = t > 5.9 && t < 16.6 ? head(t) : null;
+    if (hh) { const [hx, hy] = scr(hh[0], hh[1]); dots.push(hx, hy, 230 * st.s, ...BLUE, 0.85 * lg, hx, hy, 64 * st.s, ...ICE, lg); }
+    draw(P.dot, buf.dot, dots, 7, 0, gl.POINTS);
+    if (t > 5.9 && buf.sparkN) {
+      const sp2 = P.spark; gl.useProgram(sp2.p); gl.uniform2f(sp2.u.uRes, W, H); gl.uniform2f(sp2.u.uO, st.x, st.y);
+      gl.uniform4f(sp2.u.uCam, cam.fx, cam.fy, cam.z, cam.sx); gl.uniform1f(sp2.u.uT, t); gl.uniform1f(sp2.u.uS, st.s); gl.uniform1f(sp2.u.uDpr, dpr);
+      gl.bindVertexArray(buf.spark.v); gl.drawArrays(gl.POINTS, 0, buf.sparkN);
     }
     gl.bindVertexArray(null);
   }
@@ -402,8 +423,11 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
   function play(section) {
     stop();
     if (!init()) return;
-    sec = section; sky = skyEls(); size(); resetSky(); measure(); measureGround();
-    // CSS runs the deck's own pieces (logos, title, icicles, hat, Alf) on this same clock
+    sec = section; sky = skyEls(); resetSky(); size();
+    // where the seal rests in the header, before the lockup moves it (stage px): its ring is computed from this, no reads per frame
+    const im = sec.querySelector('.brand img'), br = sec.querySelector('.brand');
+    if (im && br) { const r = im.getBoundingClientRect(), b = br.getBoundingClientRect();
+      seal = { rest: [(r.left + r.width / 2 - st.x) / st.s, (r.top + r.height / 2 - st.y) / st.s], c: [(b.left + b.width / 2 - st.x) / st.s, (b.top + b.height / 2 - st.y) / st.s] }; }
     sec.classList.remove('op'); void sec.offsetWidth; sec.classList.add('op'); document.documentElement.classList.add('op-run');
     cv.style.display = 'block'; t0 = performance.now(); tick();
   }
@@ -411,8 +435,7 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     cancelAnimationFrame(raf); raf = 0;
     if (cv) { cv.style.display = 'none'; gl?.clear(gl.COLOR_BUFFER_BIT); }
     resetSky(); document.documentElement.classList.remove('op-run');
-    // the cover rests as its finished title (which is where every animation ends); a later arrival plays again
-    sec?.classList.remove('op'); sec = null;
+    sec?.classList.remove('op'); sec = null; // the cover rests as its finished title (where every animation ends)
   }
   // a covered window pauses rAF: the clock is wall time, so the next frame is simply where the room is;
   // CSS started while hidden may have waited, so put the deck's own pieces back on the same clock
@@ -420,5 +443,9 @@ void main(){ float d = length(gl_PointCoord - .5) * 2.; float f = exp(-d * d * 3
     if (document.hidden || !raf || !sec) return;
     const ms = performance.now() - t0; sec.getAnimations({ subtree: true }).forEach(a => { a.currentTime = ms; });
   });
-  return { play, stop, get busy() { return !!raf; }, DUR, frame: t => { if (init()) { sky = sky || skyEls(); size(); cv.style.display = 'block'; frame(t); } } }; // frame(t): a still, for checks
+  // compile every shader and fill the buffers while the page is idle, so the first frame of the opening costs nothing
+  const warm = () => { if (raf || !init()) return; size(); frame(13.5, true); frame(15.2, true); gl.finish(); gl.clear(gl.COLOR_BUFFER_BIT); };
+  if (document.readyState === 'complete') (window.requestIdleCallback || setTimeout)(warm); else addEventListener('load', () => (window.requestIdleCallback || setTimeout)(warm));
+  return { play, stop, get busy() { return !!raf; }, DUR,
+    frame: t => { if (init()) { sky = sky || skyEls(); size(); cv.style.display = 'block'; frame(t); } } }; // frame(t): a still, for checks
 })();
