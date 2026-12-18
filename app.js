@@ -46,6 +46,8 @@
       frags(i).forEach(f => { f.classList.toggle('visible', revealAll); if (!revealAll) delete f.dataset.end; });
       slides[i].classList.add('on');
       fitSide(slides[i]);
+      // a slide's own timer (Last Call) starts the moment the slide appears, however you got there; T or the admin restarts it
+      slides[i].querySelectorAll('.clock[data-secs]').forEach(x => { x.dataset.end = Date.now() + x.dataset.secs * 1000; });
       impact(slides[i]);
       fitTitles(slides[i]);
       document.documentElement.dataset.mood = (cur?.sky?.mood && cur.sky.mood !== 'auto') ? cur.sky.mood : (slides[i].dataset.mood || 'mid');
@@ -92,7 +94,7 @@
   function restartTimer() {
     const s = slides[i];
     s.querySelectorAll('.tbar i').forEach(x => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = ''; });
-    s.querySelectorAll('.clock[data-secs].visible').forEach(x => { x.dataset.end = Date.now() + x.dataset.secs * 1000; });
+    s.querySelectorAll('.clock[data-secs]').forEach(x => { x.dataset.end = Date.now() + x.dataset.secs * 1000; });
     paintClocks();
   }
 
