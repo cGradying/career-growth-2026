@@ -6,7 +6,6 @@
   const slides = [...deck.querySelectorAll(':scope > section')];
   const bar = document.querySelector('#bar i'), count = document.getElementById('count');
   const notes = document.getElementById('notes'), help = document.getElementById('help');
-  const impactEl = document.getElementById('impact');
   const hold = document.getElementById('hold'), banner = document.getElementById('banner'), black = document.getElementById('black'), stageMedia = document.getElementById('stage-media');
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const qs = new URLSearchParams(location.search);
@@ -17,6 +16,7 @@
   const PREVIEW = qs.has('preview'); // the admin's muted mirror
   const STATIC_SLIDE = PREVIEW && qs.has('slide') ? parseInt(qs.get('slide'), 10) : null;
   if (PREVIEW) document.documentElement.classList.add('preview');
+  const PROGRAM = PREVIEW && STATIC_SLIDE === null; // the admin's big preview: it plays the chapter intros too, so it can be screen-shared
   let i = 0, seq = slides.map((_, n) => n), rot = 0, scale = 1, ready = false, editing = false, editKey = null, onTurn = () => {};
   let live = null, report = () => {}, apply = () => {}, prog = null, cur = null;
   let fitTitles = () => {};
@@ -40,9 +40,9 @@
   const before = n => { const p = seq.indexOf(n); return p >= 0 ? seq[p - 1] : seq.findLast(k => k < n); };
 
   const intro = () => typeof Chapter !== 'undefined' && Chapter.busy;
-  function show(n, revealAll = false) {
+  function show(n, revealAll = false, fromIntro = false) {
     n = Math.max(0, Math.min(slides.length - 1, n));
-    if (intro()) Chapter.skip(); // a jump during a chapter intro lands the intro first
+    if (intro() && !fromIntro) Chapter.skip(); // a jump during a chapter intro lands the intro first
     if (ready && n === i) return; // already here: keep its reveal state and running clocks
     if (stale && ready && !editing) { history.replaceState(null, '', `#${n + 1}`); location.reload(); return; }
     const turn = () => {
@@ -53,7 +53,6 @@
       fitSide(slides[i]);
       // a slide's own timer (Last Call) starts the moment the slide appears, however you got there; T or the admin restarts it
       slides[i].querySelectorAll('.clock[data-secs]').forEach(x => { x.dataset.end = Date.now() + x.dataset.secs * 1000; });
-      impact(slides[i]);
       fitTitles(slides[i]);
       document.documentElement.dataset.mood = (cur?.sky?.mood && cur.sky.mood !== 'auto') ? cur.sky.mood : (slides[i].dataset.mood || 'mid');
       document.documentElement.dataset.scene = (cur?.sky?.scene && cur.sky.scene !== 'auto') ? cur.sky.scene : (slides[i].dataset.scene || 'parol');
@@ -67,7 +66,7 @@
     // stepping forward into a new part of the day plays that chapter's intro (chapters.js); it calls turn() mid-way
     if (ready && !revealAll && !PREVIEW && !editing && n > i && !calm.matches && !black.classList.contains('on')
       && !document.hidden // a hidden deck lands on the slide; its timed intro would only play late and half-done
-      && typeof Chapter !== 'undefined' && slides[n].dataset.chapter !== slides[i].dataset.chapter) return Chapter.enter(slides[n], turn);
+      && typeof Chapter !== 'undefined' && slides[n].dataset.chapter !== slides[i].dataset.chapter) { live?.send({ t: 'chapter', n }); return Chapter.enter(slides[n], turn); }
     // the old slide dissolves into the sky and the new one condenses out of it; openers bloom
     if (!ready || PREVIEW || calm.matches || black.classList.contains('on') || !document.startViewTransition) return turn();
     const root = document.documentElement, s = slides[n];
@@ -119,22 +118,6 @@
     o.type = type; o.frequency.value = hz;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + secs);
     o.connect(g).connect(ac.destination); o.start(t); o.stop(t + secs);
-  }
-
-  // ---------- impact frame: as a slide's title lands, a stylised hit of light on it (site.css #impact) ----------
-  let impactT = 0;
-  function impact(sec) {
-    clearTimeout(impactT);
-    if (!impactEl || PREVIEW || editing || calm.matches || sec.matches('.madgab, .cover, .soon')) return;
-    const t = sec.querySelector('.tt, .disp, .mark'); if (!t || t.closest('.card, aside')) return;
-    impactT = setTimeout(() => {
-      if (!sec.classList.contains('on') || document.hidden) return;
-      const r = t.getBoundingClientRect();
-      impactEl.style.setProperty('--ix', `${Math.round(r.left + r.width / 2)}px`);
-      impactEl.style.setProperty('--iy', `${Math.round(r.top + r.height / 2)}px`);
-      impactEl.style.setProperty('--ir', `${Math.round(Math.random() * 40 - 20)}deg`);
-      impactEl.classList.remove('hit'); void impactEl.offsetWidth; impactEl.classList.add('hit');
-    }, t.matches('.disp') ? 380 : 470); // a display title's first letters land / a title's flash front is mid-crossing
   }
 
   // ---------- the gift unwraps: sparkles out of the box, a bright chime ----------
@@ -576,7 +559,14 @@
       else if (sound === 'countdown') { tone(220, 0.65, 0.09, 'sawtooth'); tone(330, 0.65, 0.07, 'sawtooth'); }
     };
     live = Live.open(prog, m => {
-      if (PREVIEW) { if (m.t === 'state') apply(Live.clean(m.s, prog)); else if (m.t === 'pos') mirror(m); return; }
+      if (PREVIEW) {
+        if (m.t === 'state') apply(Live.clean(m.s, prog));
+        else if (m.t === 'pos') mirror(m);
+        // the deck started a chapter intro: the big preview plays the same one (the gift box) and lands with it
+        else if (m.t === 'chapter' && PROGRAM && !calm.matches && typeof Chapter !== 'undefined' && slides[m.n] && m.n !== i && !intro())
+          Chapter.enter(slides[m.n], () => show(m.n, false, true));
+        return;
+      }
       if (m.t === 'state') apply(Live.clean(m.s, prog));
       else if (m.t === 'go') {
         if (m.to === 'next') next(); else if (m.to === 'prev') prev(); else if (m.to === 'timer') restartTimer(); else if (m.to === 'edit') edit(!editing); else if (m.to === 'spin') { if (!m.id || m.id === me) spin(); }

@@ -335,23 +335,3 @@ html[data-scene] .sc-lights .fps { display: none; } html[data-scene="finale"] .s
 #deck > section { overflow: visible; }
 #deck > section.cover .alf { bottom: calc(-1 * var(--ey, 0px)); }
 #deck > section.close .alf { bottom: calc(24px - var(--ey, 0px)); }
-
-/* impact frames: as a slide's title lands, a stylised hit (app.js impact): two quick pulses of light, a burst of rays round the
-   title, a thin lens streak through it. Small pre-drawn pieces scaled up, only opacity and transform move: the GPU runs it */
-#impact { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; --ix: 50vw; --iy: 45vh; --ir: 0deg; }
-#impact > i { position: absolute; left: var(--ix); top: var(--iy); opacity: 0; will-change: transform, opacity; }
-#impact .ix-flash { width: 400px; height: 400px; margin: -200px 0 0 -200px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(236, 214, 255, 0.6) 30%, rgba(150, 110, 255, 0.18) 62%, transparent); }
-#impact .ix-rays { width: 700px; height: 700px; margin: -350px 0 0 -350px; border-radius: 50%;
-  background: repeating-conic-gradient(rgba(255, 255, 255, 0) 0deg 5deg, rgba(255, 255, 255, 0.7) 5.6deg 6.2deg, rgba(200, 225, 255, 0) 6.8deg 11deg);
-  -webkit-mask: radial-gradient(closest-side, transparent 30%, #000 52%, rgba(0, 0, 0, 0.5) 74%, transparent); mask: radial-gradient(closest-side, transparent 30%, #000 52%, rgba(0, 0, 0, 0.5) 74%, transparent); }
-#impact .ix-streak { width: 1600px; height: 26px; margin: -13px 0 0 -800px; border-radius: 50%;
-  background: radial-gradient(closest-side, #fff, rgba(190, 225, 255, 0.85) 30%, rgba(120, 170, 255, 0.3) 65%, transparent); }
-@media (prefers-reduced-motion: no-preference) {
-  #impact.hit .ix-flash { animation: ix-flash 0.42s linear both; }
-  #impact.hit .ix-rays { animation: ix-rays 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
-  #impact.hit .ix-streak { animation: ix-streak 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
-}
-@keyframes ix-flash { 0% { opacity: 0; transform: scale(3.2); } 7% { opacity: 0.62; } 15% { opacity: 0.12; } 24% { opacity: 0.42; transform: scale(4.2); } 100% { opacity: 0; transform: scale(5); } }
-@keyframes ix-rays { 0% { opacity: 0; transform: rotate(var(--ir)) scale(1.9); } 12% { opacity: 0.8; } 100% { opacity: 0; transform: rotate(calc(var(--ir) + 8deg)) scale(3.1); } }
-@keyframes ix-streak { 0% { opacity: 0; transform: scaleX(0.15); } 16% { opacity: 0.95; transform: scaleX(1); } 100% { opacity: 0; transform: scaleX(1.45) scaleY(0.6); } }
