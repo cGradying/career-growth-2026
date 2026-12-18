@@ -1,25 +1,38 @@
-// Closing slide (egress) looped motion-graphics stage:
-// Synthesizes kinetic wordmarks, ambient aurora pools, an AWS-inspired orthogonal cloud-node network,
-// a sweeping amber smile-arc, and subtle corner viewfinder brackets — keeping sponsors & Alf anchored
-// and clear so guests can snap crisp event photos at any moment.
-// Runs ONLY while #egress is active and visible; rests calmly on Beat 0 under prefers-reduced-motion.
+// Closing slide (#egress) full-screen 18s cinematic motion-reel loop:
+// Drives a GPU-composited 3D virtual camera (.eg-cam inside perspective .eg-reel-vp) through 6 authored shots:
+//   Shot 1 (0.0–2.4s):  Extreme macro close-up panning across giant CAREER GROWTH letterforms
+//   Shot 2 (2.4–4.8s):  Low-angle "look up" monolith of AWS SBG PUP + sweeping amber smile arc
+//   Shot 3 (4.8–7.4s):  Angled 3D floating console screen showing live AWS cloud traces & real SBD tracks
+//   Shot 4 (7.4–10.2s): Full-bleed kinetic whip-cuts (Learn. / Build. / Deploy. / Grow.)
+//   Shot 5 (10.2–12.6s): Reverse-angle pull-back across "Thank you for unwrapping the future."
+//   Shot 6 (12.6–18.0s): Flat wide hero photo-op hold (CAREER GROWTH + sponsors + partners + Alf at 100%)
+// Runs ONLY while #egress is active and visible; locks calmly on Shot 6 under prefers-reduced-motion.
 window.Egress = (() => {
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const CYCLE_MS = 12800;
-  // [startMs, endMs, beatIndex] — Beat 0 holds longest (4.6s) so cameras almost always catch the title!
-  const BEATS = [
-    [0, 4600, 0],     // CAREER / GROWTH + Unwrap the Future · 2026 pill
-    [4600, 7400, 1],  // Learn. Build. Deploy. Grow.
-    [7400, 10200, 2], // AWS SBG PUP + sweeping smile arc
-    [10200, 12800, 3],// Thank you for unwrapping the future.
-  ];
+  const CYCLE_MS = 18000;
   const KWORDS = ['Learn.', 'Build.', 'Deploy.', 'Grow.'];
   const PACKET_COLORS = ['#38E6FF', '#C77DFF', '#FFC857', '#F4ECFF'];
 
-  let sec = null, cv = null, g = null, raf = 0, t0 = 0, W = 1920, H = 1080, dpr = 1;
-  let lastBeat = -1, lastKw = -1;
+  // Smooth easing helpers
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = t => { const u = clamp(t); return u * u * (3 - 2 * u); };
+  const easeOut = t => 1 - (1 - clamp(t)) ** 3;
+
+  // Shot intervals: [start, end, shotIndex]
+  const SHOTS = [
+    [0, 2400, 0],     // Macro close-up across giant CAREER GROWTH
+    [2400, 4800, 1],  // Low-angle look-up AWS SBG PUP monolith
+    [4800, 7400, 2],  // Angled 3D floating screen in space
+    [7400, 10200, 3], // Kinetic whip-cuts: Learn. Build. Deploy. Grow.
+    [10200, 12600, 4],// Reverse pull-back gratitude
+    [12600, 18000, 5],// Wide flat hero photo-op hold (5.4s crisp!)
+  ];
+
+  let sec = null, cv = null, g = null, raf = 0, t0 = 0, W = 1920, H = 1080;
+  let lastShot = -1, lastKw = -1;
+  let progFill = null, shotEls = [], kwEls = [], smilePath = null, camEl = null;
   let routes = [], packets = [], nodes = [], sparks = [], poolSprites = [];
-  let progFill = null, beatsEls = [], kwEls = [], smilePath = null;
 
   function makePoolSprite(col) {
     const c = document.createElement('canvas');
@@ -35,21 +48,19 @@ window.Egress = (() => {
 
   function buildScene() {
     poolSprites = [
-      makePoolSprite('rgba(123, 44, 191, 0.28)'),
-      makePoolSprite('rgba(56, 230, 255, 0.13)'),
-      makePoolSprite('rgba(255, 168, 38, 0.085)'),
+      makePoolSprite('rgba(123, 44, 191, 0.34)'),
+      makePoolSprite('rgba(56, 230, 255, 0.16)'),
+      makePoolSprite('rgba(255, 168, 38, 0.11)'),
     ];
-    // Orthogonal AWS cloud-architecture routes tucked gently around left, right, and upper-horizon edges
-    // so the center title & faces stay clean and uncluttered.
     routes = [
-      [[0, 220], [180, 220], [220, 260], [220, 410], [340, 410]],
-      [[0, 350], [130, 350], [130, 520], [280, 520]],
-      [[1920, 200], [1740, 200], [1700, 240], [1700, 390], [1580, 390]],
-      [[1920, 370], [1790, 370], [1790, 540], [1640, 540]],
-      [[120, 0], [120, 120], [290, 120], [330, 160], [490, 160]],
-      [[1800, 0], [1800, 110], [1620, 110], [1580, 150], [1430, 150]],
-      [[340, 410], [340, 500], [450, 500]],
-      [[1580, 390], [1580, 480], [1470, 480]],
+      [[0, 180], [220, 180], [270, 230], [270, 420], [420, 420]],
+      [[0, 360], [140, 360], [140, 580], [320, 580]],
+      [[1920, 170], [1690, 170], [1640, 220], [1640, 410], [1490, 410]],
+      [[1920, 390], [1760, 390], [1760, 610], [1590, 610]],
+      [[160, 0], [160, 120], [360, 120], [400, 160], [560, 160]],
+      [[1760, 0], [1760, 110], [1560, 110], [1520, 150], [1360, 150]],
+      [[0, 820], [240, 820], [290, 770], [290, 690]],
+      [[1920, 800], [1680, 800], [1630, 750], [1630, 680]],
     ];
     nodes = [];
     const seen = new Set();
@@ -58,22 +69,22 @@ window.Egress = (() => {
         if (k === 0 || k === r.length - 1 || k === 2) {
           const [x, y] = r[k];
           const key = `${x},${y}`;
-          if (!seen.has(key) && x > 20 && x < 1900 && y > 20) {
+          if (!seen.has(key) && x > 20 && x < 1900 && y > 20 && y < 1060) {
             seen.add(key);
-            nodes.push({ x, y, ph: Math.random() * 6.28, big: k === r.length - 1 });
+            nodes.push({ x, y, ph: (x * 0.01 + y * 0.02), big: k === r.length - 1 });
           }
         }
       }
     }
-    packets = routes.map((r, idx) => ({
+    packets = routes.map((_, idx) => ({
       route: idx,
-      u: (idx * 0.19) % 1,
-      speed: 0.085 + (idx % 3) * 0.025,
+      u: (idx * 0.17) % 1,
+      speed: 0.09 + (idx % 3) * 0.03,
       color: PACKET_COLORS[idx % PACKET_COLORS.length],
     }));
-    sparks = Array.from({ length: 34 }, (_, idx) => ({
-      x: 40 + ((idx * 173) % 1840),
-      y: 30 + ((idx * 97) % 520),
+    sparks = Array.from({ length: 42 }, (_, idx) => ({
+      x: 40 + ((idx * 179) % 1840),
+      y: 30 + ((idx * 103) % 980),
       s: idx % 5 === 0 ? 5 : 3,
       ph: idx * 0.77,
       sp: 0.0014 + (idx % 4) * 0.0005,
@@ -86,10 +97,9 @@ window.Egress = (() => {
     const lens = [];
     for (let k = 1; k < r.length; k++) {
       const l = Math.hypot(r[k][0] - r[k - 1][0], r[k][1] - r[k - 1][1]);
-      lens.push(l);
-      total += l;
+      lens.push(l); total += l;
     }
-    let d = Math.max(0, Math.min(1, u)) * total;
+    let d = clamp(u) * total;
     for (let k = 0; k < lens.length; k++) {
       if (d <= lens[k] || k === lens.length - 1) {
         const t = lens[k] ? d / lens[k] : 0;
@@ -100,46 +110,110 @@ window.Egress = (() => {
     return r[0];
   }
 
-  function setBeat(b, kw = 0) {
-    if (b !== lastBeat) {
-      lastBeat = b;
-      beatsEls.forEach((el, k) => el.classList.toggle('is-on', k === b));
-      if (sec) sec.dataset.egBeat = String(b);
-      if (b === 2 && smilePath) {
-        // Restart crisp SVG smile-arc draw cleanly
+  // Virtual 3D camera pose per shot [tx, ty, rxDeg, ryDeg, rzDeg, scale]
+  function cameraTransform(shot, p, kw) {
+    if (shot === 0) {
+      // Shot 1: Extreme macro close-up gliding left -> right across giant cropped CAREER GROWTH
+      const u = smooth(p);
+      return `translate3d(${lerp(420, -340, u).toFixed(1)}px, ${lerp(90, -25, u).toFixed(1)}px, 0) rotateX(${lerp(12, -4, u).toFixed(2)}deg) rotateY(${lerp(-14, 10, u).toFixed(2)}deg) rotateZ(${lerp(-4, 1.5, u).toFixed(2)}deg) scale(${lerp(2.45, 2.05, u).toFixed(3)})`;
+    }
+    if (shot === 1) {
+      // Shot 2: Dramatic low-angle look-up at the towering AWS SBG PUP monolith
+      const u = easeOut(p);
+      return `translate3d(0px, ${lerp(180, 42, u).toFixed(1)}px, 0) rotateX(${lerp(36, 16, u).toFixed(2)}deg) rotateY(${lerp(-10, 6, u).toFixed(2)}deg) rotateZ(${lerp(-2, 0, u).toFixed(2)}deg) scale(${lerp(1.48, 1.18, u).toFixed(3)})`;
+    }
+    if (shot === 2) {
+      // Shot 3: Angled 3D floating console screen drifting in space
+      const u = smooth(p);
+      return `translate3d(${lerp(-70, 50, u).toFixed(1)}px, ${lerp(20, -18, u).toFixed(1)}px, 0) rotateX(${lerp(15, 7, u).toFixed(2)}deg) rotateY(${lerp(-24, 18, u).toFixed(2)}deg) rotateZ(${lerp(-2.5, 1.5, u).toFixed(2)}deg) scale(${lerp(1.06, 1.12, u).toFixed(3)})`;
+    }
+    if (shot === 3) {
+      // Shot 4: Kinetic whip-cuts — each word gets its own camera angle & push-in!
+      const poses = [
+        [0, 0, 8, -8, -2.5, 1.28],
+        [40, -15, -6, 12, 2.5, 1.42],
+        [-30, 10, 14, -10, -1.5, 1.56],
+        [0, 0, 0, 0, 0, 1.14],
+      ];
+      const base = poses[kw] || poses[0];
+      const subP = (p * KWORDS.length) % 1;
+      const sc = base[5] + easeOut(subP) * 0.14;
+      return `translate3d(${base[0]}px, ${base[1]}px, 0) rotateX(${base[2]}deg) rotateY(${base[3]}deg) rotateZ(${base[4]}deg) scale(${sc.toFixed(3)})`;
+    }
+    if (shot === 4) {
+      // Shot 5: Reverse-angle pull-back across "Thank you for unwrapping the future."
+      const u = easeOut(p);
+      return `translate3d(${lerp(90, 0, u).toFixed(1)}px, ${lerp(-35, 0, u).toFixed(1)}px, 0) rotateX(${lerp(-14, 0, u).toFixed(2)}deg) rotateY(${lerp(18, 0, u).toFixed(2)}deg) rotateZ(${lerp(2, 0, u).toFixed(2)}deg) scale(${lerp(1.26, 1.0, u).toFixed(3)})`;
+    }
+    // Shot 6: Dead-flat crisp wide hero photo-op hold (5.4s, zero camera distortion!)
+    return 'translate3d(0px, 0px, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)';
+  }
+
+  function applyState(ms, staticOnly = false) {
+    let shot = 5, start = 12600, end = 18000;
+    for (const [a, b, idx] of SHOTS) {
+      if (ms >= a && ms < b) { shot = idx; start = a; end = b; break; }
+    }
+    const p = clamp((ms - start) / (end - start));
+    const kw = shot === 3 ? Math.min(KWORDS.length - 1, Math.floor(p * KWORDS.length)) : 0;
+
+    if (shot !== lastShot) {
+      lastShot = shot;
+      if (sec) {
+        sec.dataset.egShot = String(shot);
+        sec.classList.toggle('eg-wide', shot === 5);
+        sec.classList.toggle('eg-reel-on', shot !== 5);
+      }
+      shotEls.forEach((el, k) => el.classList.toggle('is-on', k === shot));
+      if (shot === 1 && smilePath) {
         smilePath.classList.remove('draw');
         void smilePath.getBoundingClientRect();
         smilePath.classList.add('draw');
       }
     }
-    if (b === 1 && kw !== lastKw) {
+    if (shot === 3 && kw !== lastKw) {
       lastKw = kw;
       kwEls.forEach((el, k) => el.classList.toggle('is-on', k === kw));
-    } else if (b !== 1) {
+    } else if (shot !== 3) {
       lastKw = -1;
     }
+
+    if (camEl) {
+      camEl.style.transform = staticOnly
+        ? 'translate3d(0px, 0px, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1)'
+        : cameraTransform(shot, p, kw);
+    }
+    if (progFill) progFill.style.transform = `scaleX(${(ms / CYCLE_MS).toFixed(4)})`;
+    drawCanvas(ms, shot, staticOnly);
   }
 
-  function drawCanvas(ms, staticOnly = false) {
+  function drawCanvas(ms, shot, staticOnly = false) {
     if (!g) return;
     g.clearRect(0, 0, W, H);
     const t = ms * 0.001;
+    const isWide = shot === 5;
 
-    // 1. Soft breathing ambient pools (pre-baked sprites — fast even on software GPUs!)
-    const ox = Math.sin(t * 0.35) * 90;
-    const oy = Math.cos(t * 0.28) * 32;
-    const pools = [
-      [poolSprites[0], 560 + ox, 270 + oy, 560],
-      [poolSprites[1], 1360 - ox * 0.8, 250 - oy, 500],
-      [poolSprites[2], 960 + ox * 0.4, 340, 440],
-    ];
+    // 1. Pre-baked breathing aurora pools (fast even on mid-range/software GPUs)
+    const ox = Math.sin(t * 0.38) * 110;
+    const oy = Math.cos(t * 0.29) * 44;
+    const pools = isWide
+      ? [
+          [poolSprites[0], 540 + ox * 0.5, 250 + oy * 0.4, 560],
+          [poolSprites[1], 1380 - ox * 0.5, 240 - oy * 0.4, 500],
+          [poolSprites[2], 960, 320, 440],
+        ]
+      : [
+          [poolSprites[0], 620 + ox, 460 + oy, 760],
+          [poolSprites[1], 1320 - ox * 0.9, 420 - oy, 680],
+          [poolSprites[2], 960 + ox * 0.4, 580, 620],
+        ];
     for (const [spr, x, y, rad] of pools) {
       if (spr) g.drawImage(spr, x - rad, y - rad, rad * 2, rad * 2);
     }
 
-    // 2. Subtle orthogonal AWS cloud-bus routes
-    g.lineWidth = 1.6;
-    g.strokeStyle = 'rgba(224, 170, 255, 0.19)';
+    // 2. Orthogonal AWS cloud-architecture traces
+    g.lineWidth = isWide ? 1.5 : 2.1;
+    g.strokeStyle = isWide ? 'rgba(224, 170, 255, 0.17)' : 'rgba(224, 170, 255, 0.26)';
     g.lineCap = 'round';
     g.lineJoin = 'round';
     for (const r of routes) {
@@ -151,50 +225,51 @@ window.Egress = (() => {
 
     // 3. Node junctions
     for (const n of nodes) {
-      const pulse = staticOnly ? 0.65 : 0.45 + 0.45 * Math.sin(t * 2.1 + n.ph);
+      const pulse = staticOnly ? 0.58 : 0.42 + 0.48 * Math.sin(t * 2.4 + n.ph);
       g.globalAlpha = pulse;
       g.fillStyle = n.big ? '#38E6FF' : '#E0AAFF';
-      const sz = n.big ? 8 : 5;
+      const sz = n.big ? (isWide ? 7 : 10) : (isWide ? 4 : 6);
       g.fillRect(n.x - sz / 2, n.y - sz / 2, sz, sz);
     }
 
-    // 4. Traveling glowing data packets (skip motion on staticOnly)
+    // 4. Traveling glowing packets
     if (!staticOnly) {
       for (const pk of packets) {
         const u = (pk.u + t * pk.speed) % 1;
         const [px, py] = routePoint(routes[pk.route], u);
         g.globalAlpha = 0.28;
         g.fillStyle = pk.color;
-        g.fillRect(px - 10, py - 10, 20, 20);
+        g.fillRect(px - 11, py - 11, 22, 22);
         g.globalAlpha = 0.96;
         g.fillRect(px - 4, py - 4, 8, 8);
       }
     }
 
-    // 5. Minimal micro-pixel sparks framing the upper backdrop
+    // 5. Micro-pixel sparks
     for (const sp of sparks) {
-      const a = staticOnly ? 0.35 : Math.max(0, 0.18 + 0.55 * Math.sin(ms * sp.sp + sp.ph));
+      if (isWide && sp.y > 460) continue; // keep bottom sponsor/partner zone ultra clean in wide photo hold
+      const a = staticOnly ? 0.3 : Math.max(0, 0.16 + 0.55 * Math.sin(ms * sp.sp + sp.ph));
       g.globalAlpha = a;
       g.fillStyle = `rgb(${sp.col})`;
       g.fillRect(sp.x, sp.y, sp.s, sp.s);
     }
 
-    // 6. Brief subtle horizontal seam sweep on beat change (never blinds faces!)
+    // 6. Crisp anamorphic light-streak flash on shot cuts (subtle, theatrical, zero strobe!)
     if (!staticOnly) {
-      for (const [start] of BEATS) {
-        if (start === 0) continue;
-        const dt = ms - start;
-        if (dt >= 0 && dt < 420) {
-          const u = dt / 420;
-          const x = 360 + u * 1200;
-          const a = Math.sin(u * Math.PI) * 0.42;
+      for (const [cut] of SHOTS) {
+        if (cut === 0) continue;
+        const dt = ms - cut;
+        if (dt >= 0 && dt < 340) {
+          const u = dt / 340;
+          const a = Math.sin(u * Math.PI) * 0.45;
           g.globalAlpha = a;
-          const sg = g.createLinearGradient(x - 220, 260, x + 220, 260);
-          sg.addColorStop(0, 'rgba(56,230,255,0)');
-          sg.addColorStop(0.5, 'rgba(224,170,255,0.85)');
-          sg.addColorStop(1, 'rgba(56,230,255,0)');
-          g.fillStyle = sg;
-          g.fillRect(x - 220, 120, 440, 280);
+          const y = isWide ? 240 : 520;
+          const gr = g.createLinearGradient(0, y, W, y);
+          gr.addColorStop(0, 'rgba(56,230,255,0)');
+          gr.addColorStop(0.5, 'rgba(224,170,255,0.9)');
+          gr.addColorStop(1, 'rgba(255,200,87,0)');
+          g.fillStyle = gr;
+          g.fillRect(0, y - 4, W, 8);
         }
       }
     }
@@ -206,15 +281,7 @@ window.Egress = (() => {
       stop();
       return;
     }
-    const ms = (now - t0) % CYCLE_MS;
-    let beat = 0;
-    for (const [a, b, idx] of BEATS) {
-      if (ms >= a && ms < b) { beat = idx; break; }
-    }
-    const kw = beat === 1 ? Math.min(KWORDS.length - 1, Math.floor(((ms - 4600) / 2800) * KWORDS.length)) : 0;
-    setBeat(beat, kw);
-    if (progFill) progFill.style.transform = `scaleX(${(ms / CYCLE_MS).toFixed(4)})`;
-    drawCanvas(ms, false);
+    applyState((now - t0) % CYCLE_MS, false);
     raf = requestAnimationFrame(frame);
   }
 
@@ -222,16 +289,15 @@ window.Egress = (() => {
     if (sec === el && cv) return;
     sec = el;
     cv = sec.querySelector('.eg-cv');
+    camEl = sec.querySelector('.eg-cam');
     progFill = sec.querySelector('.eg-loop-bar i');
-    beatsEls = [...sec.querySelectorAll('.eg-beat')];
+    shotEls = [...sec.querySelectorAll('.eg-shot')];
     kwEls = [...sec.querySelectorAll('.eg-kw')];
     smilePath = sec.querySelector('.eg-smile-path');
     if (cv) {
-      dpr = 1;
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
+      cv.width = W;
+      cv.height = H;
       g = cv.getContext('2d');
-      if (g) g.scale(dpr, dpr);
     }
     if (!routes.length) buildScene();
   }
@@ -240,21 +306,29 @@ window.Egress = (() => {
     if (!el) return;
     stop();
     init(el);
-    lastBeat = -1;
+    lastShot = -1;
     lastKw = -1;
-    setBeat(0, 0);
     if (calm.matches || document.hidden) {
-      if (progFill) progFill.style.transform = 'scaleX(0)';
-      drawCanvas(0, true);
+      applyState(13200, true); // static wide Shot 6 hero photo-op frame!
       if (smilePath) smilePath.classList.add('draw');
       return;
     }
     t0 = performance.now();
+    applyState(0, false);
     raf = requestAnimationFrame(frame);
   }
 
   function stop() {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+
+  // Deterministic seek for QA/preview captures
+  function seek(ms) {
+    if (!sec) return;
+    stop();
+    lastShot = -1;
+    lastKw = -1;
+    applyState(((ms % CYCLE_MS) + CYCLE_MS) % CYCLE_MS, false);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -265,5 +339,5 @@ window.Egress = (() => {
     if (sec && sec.classList.contains('on')) play(sec);
   });
 
-  return { play, stop, setBeat: b => { if (sec) { lastBeat = -1; setBeat(b, 0); } } };
+  return { play, stop, seek };
 })();
