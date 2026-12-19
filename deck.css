@@ -599,6 +599,12 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 /* ===== Internalized Tech Dept slides (AI & ML + Cloud & Data Infrastructure) ===== */
 .td-leads { padding: 74px 140px 150px; gap: 52px; }
 .td-lead-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; width: 100%; max-width: 1320px; }
+.td-lead-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px; max-width: 1620px; }
+.td-lead-grid.three .td-lead-card { padding: 36px 26px 38px; gap: 14px; }
+.td-lead-grid.three .td-av { width: 224px; height: 224px; }
+.td-lead-grid.three .td-lead-card h3 { font-size: 36px; }
+.td-lead-grid.three .td-role { font-size: 24px; }
+.td-lead-grid.three .td-bio { font-size: 21px; }
 .td-lead-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 40px 36px 42px; border-radius: 34px; background: radial-gradient(85% 70% at 50% 0%, rgba(199, 125, 255, 0.2), transparent 64%), linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.36); }
 .td-av { width: 260px; height: 260px; border-radius: 50%; overflow: hidden; border: 3px solid rgba(224, 170, 255, 0.65); box-shadow: 0 20px 44px rgba(6, 0, 20, 0.55); flex: none; }
 .td-av img { display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -635,6 +641,11 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .td-hand { font: 700 26px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--light); }
 .td-opt p { font: 800 50px/1.15 var(--mont); color: #fff; text-wrap: balance; }
 .td-ans-pill { padding: 18px 44px; border-radius: 999px; background: rgba(26, 4, 51, 0.92); border: 2px solid var(--gold); font: 800 38px/1 var(--mont); color: #FFE5A3; box-shadow: 0 12px 32px rgba(6, 0, 20, 0.65); }
+
+.td-term { padding: 86px 130px 150px; gap: 60px; }
+.td-term-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 30px; width: 100%; max-width: 1600px; }
+.td-term-pill { padding: 46px 34px; border-radius: 999px; background: radial-gradient(85% 75% at 50% 0%, rgba(199, 125, 255, 0.24), transparent 64%), linear-gradient(160deg, #3b106c 0%, #1d0638 100%); border: 1.5px solid rgba(224, 170, 255, 0.42); font: 800 34px/1.2 var(--mont); color: #fff; text-wrap: balance; display: grid; place-items: center; text-align: center; box-shadow: 0 18px 40px rgba(6, 0, 20, 0.48); }
+.td-term-pill.accent { background: radial-gradient(85% 75% at 50% 0%, rgba(255, 200, 87, 0.22), transparent 64%), linear-gradient(160deg, #4b1280 0%, #26064a 100%); border-color: rgba(255, 200, 87, 0.56); color: #FFE5A3; }
 
 /* ===== Internalized DevTeam slides (tech-6, Canva DAHd8LhfFAE) ===== */
 .dt-lead .dt-frame { background: #fff; }
@@ -678,10 +689,12 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   section.on .ko-card:nth-child(2) { animation-delay: 0.37s; }
   section.on .ko-card:nth-child(3) { animation-delay: 0.49s; }
   section.on :is(.ko-q, .td-mission, .td-q) { animation: rise 0.85s 0.12s var(--out) both; }
-  section.on :is(.td-lead-card, .td-pill-card, .td-ms, .td-opt) { animation: rise 0.8s 0.24s var(--out) both; }
-  section.on :is(.td-lead-card:nth-child(2), .td-pill-card:nth-child(2), .td-ms:nth-child(2), .td-opt:nth-child(2)) { animation-delay: 0.34s; }
-  section.on :is(.td-pill-card:nth-child(3), .td-ms:nth-child(3)) { animation-delay: 0.44s; }
-  section.on .td-ms:nth-child(4) { animation-delay: 0.54s; }
+  section.on :is(.td-lead-card, .td-pill-card, .td-ms, .td-opt, .td-term-pill) { animation: rise 0.8s 0.24s var(--out) both; }
+  section.on :is(.td-lead-card:nth-child(2), .td-pill-card:nth-child(2), .td-ms:nth-child(2), .td-opt:nth-child(2), .td-term-pill:nth-child(2)) { animation-delay: 0.32s; }
+  section.on :is(.td-lead-card:nth-child(3), .td-pill-card:nth-child(3), .td-ms:nth-child(3), .td-term-pill:nth-child(3)) { animation-delay: 0.40s; }
+  section.on :is(.td-ms:nth-child(4), .td-term-pill:nth-child(4)) { animation-delay: 0.48s; }
+  section.on .td-term-pill:nth-child(5) { animation-delay: 0.56s; }
+  section.on .td-term-pill:nth-child(6) { animation-delay: 0.64s; }
   section.on .ko-qr-card { animation: rise 0.85s 0.24s var(--out) both; }
   section.on .ko-qr-card:nth-child(2) { animation-delay: 0.36s; }
   section.on .ko-qr-card:nth-child(3) { animation-delay: 0.48s; }
