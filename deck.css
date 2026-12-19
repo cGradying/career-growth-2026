@@ -615,7 +615,10 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .td-goal { padding: 80px 140px 150px; gap: 46px; }
 .td-mission { font: 600 42px/1.36 var(--mont); color: var(--ice); max-width: 1380px; text-wrap: balance; text-shadow: 0 4px 18px rgba(6, 0, 20, 0.78); }
 .td-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; width: 100%; max-width: 1480px; margin-top: 8px; }
+.td-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; width: 100%; max-width: 1620px; margin-top: 8px; }
 .td-pill-card { padding: 42px 32px; border-radius: 28px; background: linear-gradient(160deg, #2d0b54 0%, #190531 100%); border: 1.5px solid rgba(224, 170, 255, 0.36); display: grid; place-items: center; }
+.td-pill-card.accent { background: radial-gradient(85% 75% at 50% 0%, rgba(255, 200, 87, 0.2), transparent 64%), linear-gradient(160deg, #4b1280 0%, #26064a 100%); border-color: rgba(255, 200, 87, 0.56); }
+.td-pill-card.accent h3 { color: #FFE5A3; }
 .td-pill-card h3 { margin: 0; font: 800 38px/1.2 var(--mont); color: #fff; text-wrap: balance; }
 
 .td-road { padding: 80px 120px 150px; gap: 52px; }
@@ -624,6 +627,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .td-ms.accent { background: radial-gradient(85% 75% at 50% 0%, rgba(255, 200, 87, 0.18), transparent 64%), linear-gradient(160deg, #4b1280 0%, #26064a 100%); border-color: rgba(255, 200, 87, 0.54); }
 .td-mo { font: 700 28px/1 var(--mono); color: var(--light); letter-spacing: 0.04em; text-transform: uppercase; }
 .td-ms.accent .td-mo { color: var(--gold); }
+.td-ms h3 { margin: 0; font: 800 36px/1.12 var(--mont); color: #fff; text-wrap: balance; }
 .td-ms p { font: 500 28px/1.38 var(--mont); color: var(--ice); }
 
 .td-plan { padding: 86px 140px 150px; gap: 56px; }
@@ -692,7 +696,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   section.on :is(.td-lead-card, .td-pill-card, .td-ms, .td-opt, .td-term-pill) { animation: rise 0.8s 0.24s var(--out) both; }
   section.on :is(.td-lead-card:nth-child(2), .td-pill-card:nth-child(2), .td-ms:nth-child(2), .td-opt:nth-child(2), .td-term-pill:nth-child(2)) { animation-delay: 0.32s; }
   section.on :is(.td-lead-card:nth-child(3), .td-pill-card:nth-child(3), .td-ms:nth-child(3), .td-term-pill:nth-child(3)) { animation-delay: 0.40s; }
-  section.on :is(.td-ms:nth-child(4), .td-term-pill:nth-child(4)) { animation-delay: 0.48s; }
+  section.on :is(.td-ms:nth-child(4), .td-pill-card:nth-child(4), .td-term-pill:nth-child(4)) { animation-delay: 0.48s; }
   section.on .td-term-pill:nth-child(5) { animation-delay: 0.56s; }
   section.on .td-term-pill:nth-child(6) { animation-delay: 0.64s; }
   section.on .ko-qr-card { animation: rise 0.85s 0.24s var(--out) both; }
