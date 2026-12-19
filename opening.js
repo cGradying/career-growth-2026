@@ -9,7 +9,7 @@
 window.Opening = (() => {
   const DUR = 9.05;
   // the clock (s): it lands, the bow pulls the ribbon off, the lid pops, the letters fly, the box melts, the title locks, the hat
-  const T = { land: 1.9, hop: 2.08, untie: 2.5, pull: 2.85, pop: 3.15, out: 3.27, step: 0.075, fly: 1.5, cool: 0.75, melt: 5.1, lock: 6.15, swoop: 6.2, hat: 6.85, ice: 7.1 };
+  const T = { land: 1.9, born: 0.42, hop: 2.08, untie: 2.5, pull: 2.85, pop: 3.15, out: 3.27, step: 0.075, fly: 1.5, cool: 0.75, melt: 5.1, lock: 6.15, swoop: 6.2, hat: 6.85, ice: 7.1 };
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, p) => a + (b - a) * p;
   const seg = (t, a, b) => clamp((t - a) / (b - a));
   const smooth = (a, b, x) => { const p = seg(x, a, b); return p * p * (3 - 2 * p); };
@@ -123,7 +123,7 @@ window.Opening = (() => {
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   // sparkle sets, fixed at load so every render of a frame is the same frame
   const R0 = rng(1219), pick = a => a[(R0() * a.length) | 0];
-  const TRAIL = Array.from({ length: 110 }, (_, i) => ({ b: lerp(0.15, T.land, (i + R0()) / 110), ox: (R0() - 0.5) * 220, oy: (R0() - 0.5) * 160, vy: -20 - R0() * 40, s: 3 + R0() * 6, c: pick([WHITE, ICE, LILAC]) }));
+  const TRAIL = Array.from({ length: 110 }, (_, i) => ({ b: lerp(T.born + 0.15, T.land, (i + R0()) / 110), ox: (R0() - 0.5) * 220, oy: (R0() - 0.5) * 160, vy: -20 - R0() * 40, s: 3 + R0() * 6, c: pick([WHITE, ICE, LILAC]) }));
   const PUFF = Array.from({ length: 40 }, () => ({ a: (R0() - 0.5) * Math.PI, v: 90 + R0() * 260, s: 10 + R0() * 22, up: 10 + R0() * 40 }));
   const BURST = Array.from({ length: 110 }, () => ({ a: -Math.PI / 2 + (R0() - 0.5) * 1.9, v: 160 + R0() * 560, s: 3 + R0() * 7, l: 0.8 + R0() * 0.9, star: R0() < 0.18, c: pick([WHITE, WHITE, ICE, LILAC, BLUE]) }));
   const MELT = Array.from({ length: 90 }, () => ({ ox: (R0() - 0.5) * BW, oy: R0() * (BH + LH), v: 50 + R0() * 190, sw: (R0() - 0.5) * 60, s: 3 + R0() * 6, d: R0() * 0.45, l: 0.9 + R0() * 0.8, c: pick([WHITE, ICE, LILAC, LILAC, BLUE]) }));
@@ -133,11 +133,12 @@ window.Opening = (() => {
   let craneK = t => 1 - (t < 2.5 ? ((p => p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2)(t / 2.5)) : 1);
   // the gift: it floats down out of the sky, turning, and settles into the snow (riding the snow layer while the camera cranes)
   function giftAt(t) {
-    const e = ease(), f = e['power2.out'](seg(t, 0, T.land)), y = lerp(-260, BASE, f) + 160 * craneK(t);
+    // it is born in a flash high in the sky (T.born), then floats down, turning, into the snow
+    const e = ease(), f = e['power2.out'](seg(t, T.born, T.land)), y = lerp(250, BASE, f) + 160 * craneK(t);
     const hop = 26 * bump(t, T.hop, 0.22) + 15 * bump(t, T.hop + 0.24, 0.18); // it can't wait: two little hops
     const sq = (t < T.land ? 0 : Math.exp(-(t - T.land) * 7) * Math.cos((t - T.land) * 22) * (1 - seg(t, T.land + 0.6, T.land + 0.9)))
       - 0.5 * bump(t, T.hop - 0.06, 0.1) + 0.7 * bump(t, T.hop + 0.2, 0.12) + 0.45 * bump(t, T.hop + 0.41, 0.1);
-    return { x: 960, y: y - hop, ry: lerp(-2.9, -0.52, e['power3.out'](seg(t, 0, T.land + 0.25))), rz: 0.12 * Math.sin(t * 2.3) * (1 - f), sq };
+    return { x: 960, y: y - hop, ry: lerp(-2.9, -0.52, e['power3.out'](seg(t, 0, T.land + 0.25))), rz: 0.12 * Math.sin(t * 2.3) * (1 - f), sq, born: e['back.out(1.6)'](seg(t, T.born - 0.04, T.born + 0.4)) };
   }
   // the bow: it lifts off pulling the ribbon, rises turning, waits up by the hat, then swoops down onto the H
   const bez = (a, b, c, d, p) => { const m = 1 - p; return [0, 1].map(k => m ** 3 * a[k] + 3 * m * m * p * b[k] + 3 * m * p * p * c[k] + p ** 3 * d[k]); };
@@ -175,7 +176,7 @@ window.Opening = (() => {
     const melt = e['power3.in'](seg(t, T.melt, T.melt + 0.55));
     gift.position.set(wx(g.x), wy(g.y), 0);
     gift.rotation.set(0.2, g.ry, g.rz);
-    const k = 1 - melt; gift.scale.set((1 + 0.05 * g.sq) * k, (1 - 0.08 * g.sq) * k, (1 + 0.05 * g.sq) * k); gift.visible = k > 0.001;
+    const k = (1 - melt) * Math.max(g.born, 0.0001); gift.scale.set((1 + 0.05 * g.sq) * k, (1 - 0.08 * g.sq) * k, (1 + 0.05 * g.sq) * k); gift.visible = k > 0.001;
     // it trembles, the lid lifting a hair, light leaking under it
     const tr = smooth(T.land + 0.35, T.untie, t) * (1 - seg(t, T.pop - 0.05, T.pop));
     const pop = e['power3.out'](seg(t, T.pop, T.pop + 0.4)), toss = e['power2.inOut'](seg(t, T.pop + 0.12, T.pop + 0.95)), away = e['power2.in'](seg(t, T.pop + 0.7, T.pop + 1.05));
@@ -231,9 +232,16 @@ window.Opening = (() => {
 
   function light(t) {
     const e = ease(), g = giftAt(t);
+    // its birth: a point of light gathers in the sky, flashes, and the gift is there
+    const b0 = giftAt(T.born), bx = b0.x, by = b0.y - 100, gather = Math.pow(seg(t, 0.02, T.born), 2) * (t < T.born + 0.02);
+    const burst = Math.exp(-Math.max(0, t - T.born) * 6) * seg(t, T.born - 0.05, T.born);
+    q(bx, by, 60 + 160 * gather, 60 + 160 * gather, WHITE, 1.2 * gather, SH.star, 0.3 * t); q(bx, by, 220, 220, ICE, 0.6 * gather);
+    q(bx, by, 900, 900, WHITE, 0.85 * burst); q(bx, by, 420, 420, WHITE, 1.4 * burst, SH.star); q(bx, by, 1300, 50, WHITE, 0.9 * burst, SH.streak);
+    for (const p of BURST) { const age = t - T.born; if (age < 0 || age > p.l * 0.7) continue; const f = 1 - age / (p.l * 0.7), d = p.v * 0.6 * (1 - Math.exp(-age * 3)) / 3, a = p.a * 3.3;
+      q(bx + Math.cos(a) * d, by + Math.sin(a) * d, p.s * 3, p.s * 3, p.c, 0.8 * f, SH.glow); }
     // the gift's halo and the sparkles it sheds on the way down
     const fall = 1 - seg(t, T.land, T.land + 0.6);
-    q(g.x, g.y - 110, 520, 520, LILAC, 0.22 * fall * seg(t, 0.1, 0.5));
+    q(g.x, g.y - 110, 520, 520, LILAC, 0.22 * fall * g.born);
     for (const p of TRAIL) { const age = t - p.b; if (age < 0 || age > 0.9) continue; const at = giftAt(p.b), f = 1 - age / 0.9;
       q(at.x + p.ox, at.y - 100 + p.oy + p.vy * age, p.s * 3, p.s * 3, p.c, 0.9 * f * f, SH.glow); }
     // landing: a puff of snow dust
