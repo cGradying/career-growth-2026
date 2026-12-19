@@ -547,7 +547,7 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 }
 
 /* ===== Org Kick-Off: Fahad Hadji Esmael (expanded native arc) ===== */
-.ko-intro .frame .ph { object-position: center 16%; }
+.ko-intro .frame .ph { object-position: center; }
 .ko-dir { padding: 90px 140px 150px; gap: 64px; }
 .ko-pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; width: 100%; max-width: 1580px; }
 .ko-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px; padding: 54px 40px 58px; border-radius: 34px; background: radial-gradient(85% 75% at 50% 0%, rgba(199, 125, 255, 0.2), transparent 64%), linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.34); }
