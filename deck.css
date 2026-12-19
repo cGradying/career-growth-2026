@@ -563,11 +563,11 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
 .ko-path { padding: 90px 120px 150px; gap: 76px; }
 .ko-stages { display: flex; align-items: center; justify-content: center; gap: 36px; width: 100%; max-width: 1640px; }
 .ko-step { display: flex; align-items: center; gap: 36px; }
-.ko-st { display: flex; flex-direction: column; align-items: center; gap: 26px; width: 410px; padding: 48px 24px 46px; border-radius: 34px; background: linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.34); }
+.ko-st { display: flex; flex-direction: column; align-items: center; gap: 26px; width: 360px; padding: 48px 28px 46px; border-radius: 34px; background: linear-gradient(160deg, #27094a 0%, #16042b 100%); border: 1.5px solid rgba(224, 170, 255, 0.34); }
 .ko-st.lead-st { background: radial-gradient(85% 75% at 50% 0%, rgba(255, 200, 87, 0.2), transparent 64%), linear-gradient(160deg, #4b1280 0%, #26064a 100%); border-color: rgba(255, 200, 87, 0.56); }
 .ko-st .ko-st-ic { width: 108px; height: 108px; color: var(--light); }
 .ko-st.lead-st .ko-st-ic { color: var(--gold); }
-.ko-st h3 { margin: 0; font: 800 46px/1.1 var(--mont); color: #fff; letter-spacing: -0.01em; white-space: nowrap; }
+.ko-st h3 { margin: 0; font: 800 50px/1.1 var(--mont); color: #fff; letter-spacing: -0.01em; }
 .ko-arr { width: 68px; height: 34px; color: var(--light); flex: none; }
 
 .ko-prompt { padding: 90px 150px 140px; }
@@ -702,4 +702,475 @@ section::before { content: ''; position: absolute; inset: 0; z-index: -1; pointe
   section.on .ko-qr-card { animation: rise 0.85s 0.24s var(--out) both; }
   section.on .ko-qr-card:nth-child(2) { animation-delay: 0.36s; }
   section.on .ko-qr-card:nth-child(3) { animation-delay: 0.48s; }
+}
+
+/* ===== The Pledge (2nd-to-last, before #egress) ===== */
+.pledge {
+  padding: 86px 128px 124px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+/* Richer midnight-violet radial scrim + bottom band so ice/gold type clears aurora and finale lights */
+.pledge::before {
+  background:
+    radial-gradient(64% 52% at 50% 48%, rgba(18, 3, 38, 0.82), rgba(18, 3, 38, 0.46) 58%, transparent 86%),
+    linear-gradient(180deg, rgba(18, 3, 38, 0.42) 0%, transparent 22%, transparent 72%, rgba(18, 3, 38, 0.72) 100%);
+}
+
+.pledge .pl-cv {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.pledge .pl-head,
+.pledge .pl-stage,
+.pledge .pl-foot {
+  position: relative;
+  z-index: 2;
+}
+
+/* Top chrome */
+.pledge .pl-head {
+  width: 100%;
+  max-width: 1664px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  flex: none;
+}
+
+.pledge .pl-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: rgba(18, 3, 38, 0.82);
+  border: 1.5px solid rgba(224, 170, 255, 0.44);
+  box-shadow: 0 12px 30px rgba(10, 2, 26, 0.56);
+  font: 700 22px/1 var(--mont);
+  letter-spacing: 0.04em;
+  color: var(--ice);
+}
+
+.pledge .pl-badge::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #FFC857;
+  box-shadow: 0 0 14px rgba(255, 200, 87, 0.75);
+  flex: none;
+}
+
+.pledge .pl-step-label {
+  padding: 11px 24px;
+  border-radius: 999px;
+  background: rgba(18, 3, 38, 0.7);
+  border: 1px solid rgba(224, 170, 255, 0.24);
+  font: 600 20px/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(244, 236, 255, 0.86);
+  text-shadow: 0 2px 12px rgba(10, 2, 26, 0.92);
+}
+
+/* Central stage slot: intro and all 17 steps share the exact same center box */
+.pledge .pl-stage {
+  flex: 1;
+  width: 100%;
+  max-width: 1520px;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+
+.pledge .pl-intro,
+.pledge .pl-step {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 24px;
+  box-sizing: border-box;
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Intro state (default visible until line 1 arrives) */
+.pledge .pl-intro {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  filter: blur(0);
+}
+
+.pledge .pl-kicker {
+  font: 700 26px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #FFE5A3;
+  margin-bottom: 24px;
+  text-shadow: 0 3px 16px rgba(10, 2, 26, 0.92);
+}
+
+.pledge .pl-title {
+  font-size: 162px;
+  line-height: 1.02;
+  max-width: 1460px;
+  --ig: rgba(224, 170, 255, 0.44);
+  --gr: 24px;
+}
+
+.pledge .pl-cue {
+  margin-top: 30px;
+  padding: 13px 32px;
+  border-radius: 999px;
+  background: rgba(18, 3, 38, 0.68);
+  border: 1px solid rgba(224, 170, 255, 0.3);
+  font: 600 30px/1.28 var(--mont);
+  color: var(--ice);
+  max-width: 1120px;
+  text-wrap: balance;
+  text-shadow: 0 3px 18px rgba(10, 2, 26, 0.94);
+}
+
+/* Future / unrevealed steps wait gently below center (also overrides .fragment.visible) */
+.pledge .pl-step {
+  opacity: 0;
+  translate: 0 54px;
+  scale: 0.985;
+  filter: blur(6px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Intro exits softly upward when line 1 arrives (pure-CSS fallback + JS state) */
+.pledge:not([data-pl-state]):has(.pl-step.visible) .pl-intro,
+.pledge[data-pl-state="line"] .pl-intro,
+.pledge[data-pl-state="end"] .pl-intro {
+  opacity: 0;
+  translate: 0 -46px;
+  scale: 0.985;
+  filter: blur(8px);
+  pointer-events: none;
+}
+
+/* Already-read lines exit upward behind the current line */
+.pledge:not([data-pl-state]) .pl-step.visible:has(~ .pl-step.visible),
+.pledge .pl-step.is-past {
+  opacity: 0;
+  translate: 0 -54px;
+  scale: 0.985;
+  filter: blur(8px);
+  pointer-events: none;
+  transition-duration: 0.56s, 0.58s, 0.58s, 0.56s;
+}
+
+/* Single active line currently on screen */
+.pledge:not([data-pl-state]) .pl-step.visible:not(:has(~ .pl-step.visible)),
+.pledge .pl-step.is-cur {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  filter: blur(0);
+  pointer-events: auto;
+  z-index: 2;
+}
+
+/* Pledge typography — back-of-room legibility */
+.pledge .pl-line {
+  font: 800 80px/1.16 var(--mont);
+  letter-spacing: -0.018em;
+  color: var(--ice);
+  max-width: 1440px;
+  text-wrap: balance;
+  text-shadow: 0 4px 26px rgba(10, 2, 28, 0.94), 0 2px 6px rgba(18, 3, 38, 0.96);
+}
+
+.pledge .pl-name {
+  display: inline-block;
+  padding: 0.04em 0.3em 0.08em;
+  margin: 0 0.06em;
+  border-radius: 0.24em;
+  color: #FFE5A3;
+  background: rgba(255, 200, 87, 0.14);
+  border: 2px solid rgba(255, 200, 87, 0.64);
+  box-shadow: 0 0 28px rgba(255, 200, 87, 0.24), 0 10px 26px rgba(18, 3, 38, 0.58);
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+.pledge .pl-line.pl-final {
+  position: relative;
+  font-size: 86px;
+  line-height: 1.18;
+  padding-bottom: 28px;
+}
+
+.pledge .pl-line.pl-final::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: 280px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, #C77DFF 22%, #FFE5A3 50%, #FFC857 78%, transparent 100%);
+  box-shadow: 0 0 20px rgba(255, 200, 87, 0.48);
+}
+
+.pledge .pl-iskolar {
+  background: linear-gradient(108deg, #FFE5A3 0%, #FFC857 26%, #F4ECFF 50%, #E0AAFF 74%, #FFC857 100%) 0% 50% / 240% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 0 18px rgba(255, 200, 87, 0.36)) drop-shadow(0 6px 20px rgba(18, 3, 38, 0.88));
+}
+
+/* Ending card (step 17, before #egress) */
+.pledge .pl-end-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 620px;
+  height: 620px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  scale: 0.82;
+  border: 1.5px solid rgba(224, 170, 255, 0.36);
+  background: radial-gradient(circle, rgba(255, 200, 87, 0.14) 0%, rgba(199, 125, 255, 0.08) 42%, transparent 72%);
+  box-shadow: 0 0 72px rgba(199, 125, 255, 0.22), inset 0 0 54px rgba(255, 200, 87, 0.12);
+  transition: opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1), scale 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pledge .pl-end-ring::before,
+.pledge .pl-end-ring::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pledge .pl-end-ring::before {
+  inset: 58px;
+  border: 1.5px solid rgba(255, 200, 87, 0.46);
+  box-shadow: 0 0 38px rgba(255, 200, 87, 0.2);
+}
+
+.pledge .pl-end-ring::after {
+  inset: -48px;
+  border: 1px dashed rgba(224, 170, 255, 0.26);
+}
+
+.pledge:not([data-pl-state]) .pl-end.visible:not(:has(~ .pl-step.visible)) .pl-end-ring,
+.pledge .pl-end.is-cur .pl-end-ring {
+  opacity: 0.9;
+  scale: 1;
+}
+
+.pledge .pl-end-kicker,
+.pledge .pl-end-title,
+.pledge .pl-end-sub {
+  position: relative;
+  z-index: 1;
+}
+
+.pledge .pl-end-kicker {
+  font: 700 26px/1 var(--mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #FFC857;
+  margin-bottom: 22px;
+  text-shadow: 0 3px 16px rgba(10, 2, 26, 0.94);
+}
+
+/* Override section.on .tt so Welcome, Builders. does not ignite early while hidden */
+.pledge.on .pl-end-title {
+  animation: none;
+}
+
+.pledge .pl-end-title {
+  font-size: 132px;
+  line-height: 1.04;
+  max-width: 1560px;
+  padding-bottom: 0.08em;
+  background: linear-gradient(112deg, #F4ECFF 0%, #E0AAFF 32%, #FFE5A3 66%, #FFC857 100%) 0% 50% / 220% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  --ig: rgba(255, 200, 87, 0.36);
+  --gr: 26px;
+}
+
+.pledge .pl-end-sub {
+  margin-top: 24px;
+  font: 600 40px/1.28 var(--mont);
+  color: var(--ice);
+  max-width: 1120px;
+  text-wrap: balance;
+  text-shadow: 0 4px 20px rgba(10, 2, 26, 0.95);
+}
+
+/* Bottom footer: lilac-to-gold progress bar + role hint & counter, safely clear of #bar/#count */
+.pledge .pl-foot {
+  width: 100%;
+  max-width: 1120px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  flex: none;
+}
+
+.pledge .pl-prog {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(244, 236, 255, 0.14);
+  border: 1px solid rgba(224, 170, 255, 0.24);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(10, 2, 26, 0.56);
+}
+
+.pledge .pl-prog-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #C77DFF 0%, #E0AAFF 52%, #FFC857 100%);
+  box-shadow: 0 0 18px rgba(224, 170, 255, 0.52), 0 0 28px rgba(255, 200, 87, 0.34);
+  transition: width 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pledge .pl-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.pledge .pl-role-hint {
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: rgba(18, 3, 38, 0.72);
+  border: 1px solid rgba(224, 170, 255, 0.24);
+  font: 600 22px/1.15 var(--mont);
+  letter-spacing: 0.03em;
+  color: rgba(244, 236, 255, 0.88);
+  text-shadow: 0 2px 12px rgba(10, 2, 26, 0.94);
+}
+
+.pledge .pl-count {
+  padding: 8px 20px;
+  border-radius: 999px;
+  background: rgba(18, 3, 38, 0.8);
+  border: 1px solid rgba(255, 200, 87, 0.4);
+  font: 600 22px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: #FFE5A3;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 10px rgba(10, 2, 26, 0.94);
+}
+
+/* Ambient motion (disabled cleanly under prefers-reduced-motion: reduce) */
+@keyframes pl-name-pulse {
+  from {
+    border-color: rgba(255, 200, 87, 0.56);
+    box-shadow: 0 0 22px rgba(255, 200, 87, 0.18), 0 10px 26px rgba(18, 3, 38, 0.58);
+  }
+  to {
+    border-color: rgba(255, 229, 163, 0.92);
+    box-shadow: 0 0 38px rgba(255, 200, 87, 0.38), 0 10px 26px rgba(18, 3, 38, 0.58);
+  }
+}
+
+@keyframes pl-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes pl-ring-breathe {
+  from { opacity: 0.9; scale: 1; }
+  to { opacity: 1; scale: 1.06; }
+}
+
+@keyframes pl-ring-inner {
+  from { opacity: 0.68; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pledge.on .pl-step.is-cur .pl-name {
+    animation: pl-name-pulse 3.2s ease-in-out infinite alternate;
+  }
+  .pledge.on .pl-step.is-cur .pl-iskolar {
+    animation: pl-shimmer 5.2s ease-in-out infinite;
+  }
+  .pledge.on .pl-end.is-cur .pl-end-title {
+    animation: pl-shimmer 6.4s ease-in-out infinite;
+  }
+  .pledge.on .pl-end.is-cur .pl-end-ring {
+    animation: pl-ring-breathe 4.6s 0.68s ease-in-out infinite alternate;
+  }
+  .pledge.on .pl-end.is-cur .pl-end-ring::before {
+    animation: pl-ring-inner 3.6s ease-in-out infinite alternate;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pledge .pl-intro,
+  .pledge .pl-step,
+  .pledge .pl-step.is-past,
+  .pledge .pl-step.is-cur,
+  .pledge:not([data-pl-state]) .pl-step.visible:has(~ .pl-step.visible),
+  .pledge:not([data-pl-state]) .pl-step.visible:not(:has(~ .pl-step.visible)),
+  .pledge:not([data-pl-state]):has(.pl-step.visible) .pl-intro,
+  .pledge[data-pl-state="line"] .pl-intro,
+  .pledge[data-pl-state="end"] .pl-intro {
+    transition: none;
+    translate: none;
+    scale: none;
+    filter: none;
+  }
+  .pledge .pl-prog-fill,
+  .pledge .pl-end-ring {
+    transition: none;
+  }
+  .pledge .pl-name,
+  .pledge .pl-iskolar,
+  .pledge .pl-title,
+  .pledge .pl-end-title,
+  .pledge .pl-end-ring,
+  .pledge .pl-end-ring::before,
+  .pledge .pl-end-ring::after {
+    animation: none;
+  }
+  .pledge .pl-end-ring {
+    opacity: 0.72;
+    scale: 1;
+  }
+  .pledge .pl-iskolar,
+  .pledge .pl-end-title {
+    background-position: 0% 50%;
+  }
 }
